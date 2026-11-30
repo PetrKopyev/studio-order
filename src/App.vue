@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useGame } from './composables/useGame'
-import { isFinal } from './engine/engine'
-import { demo } from './scenario/demo'
+import { advance, buildReport, isFinal, resolveText } from './engine/engine'
+import { order } from './scenario/order'
 import AiWorkflowScreen from './components/AiWorkflowScreen.vue'
 import FinalScreen from './components/FinalScreen.vue'
-import IntroScreen from './components/IntroScreen.vue'
 import SceneScreen from './components/SceneScreen.vue'
 import StackScreen from './components/StackScreen.vue'
 
 const section = ref<'game' | 'workflow' | 'stack'>('game')
-const started = ref(false)
-const { scene, choose, restart } = useGame(demo)
+const { state, scene, choose, restart } = useGame(order)
+
+function next() {
+  state.value = advance(order, state.value)
+}
 </script>
 
 <template>
@@ -23,8 +25,7 @@ const { scene, choose, restart } = useGame(demo)
   <main>
     <AiWorkflowScreen v-if="section === 'workflow'" />
     <StackScreen v-else-if="section === 'stack'" />
-    <IntroScreen v-else-if="!started" @start="started = true" />
-    <FinalScreen v-else-if="isFinal(scene)" :scene="scene" @restart="restart" />
-    <SceneScreen v-else :scene="scene" @choose="choose" />
+    <FinalScreen v-else-if="isFinal(scene)" :scene="scene" :body="resolveText(scene.body, state)" :report="buildReport(state)" @restart="restart" />
+    <SceneScreen v-else :scene="scene" :body="resolveText(scene.body, state)" :outcome="state.pending?.text" @next="next" @choose="choose" />
   </main>
 </template>

@@ -1,16 +1,32 @@
+export interface TextBlock {
+  text: string
+  ifFlag?: string
+  ifNotFlag?: string
+}
+
+export interface Effects {
+  flags?: string[]
+  removeFlags?: string[]
+  quality?: number
+  speed?: number
+}
+
 export interface Scene {
   id: string
   title: string
-  body: string
-  stage: 'brief' | 'plan' | 'code' | 'review' | 'deploy' | 'monitor' | 'final'
+  body: TextBlock[]
+  stage: 'intro' | 'order' | 'custom' | 'brief' | 'plan' | 'code' | 'review' | 'deploy' | 'monitor' | 'final'
   choices: Choice[]
+  next?: string
+  onEnter?: { ifFlag: string; effects: Effects }
 }
 
 export interface Choice {
   id: string
   label: string
   next: string
-  effects?: { flags?: string[]; quality?: number; speed?: number }
+  effects?: Effects
+  outcome?: TextBlock[]
 }
 
 export interface FinalRule {
@@ -29,5 +45,6 @@ export interface GameState {
   flags: string[]
   quality: number
   speed: number
-  history: { sceneId: string; choiceId: string }[]
+  history: { sceneId: string; choiceId?: string }[]
+  pending?: { text: string[]; next: string }
 }

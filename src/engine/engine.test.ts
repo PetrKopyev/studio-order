@@ -1,41 +1,80 @@
 import { describe, expect, it } from 'vitest'
-import { demo } from '../scenario/demo'
+import { order } from '../scenario/order'
 import type { FinalRule, GameState } from '../scenario/types'
-import { choose, initState, isFinal, pickFinal } from './engine'
+import { advance, buildReport, choose, initState, pickFinal, resolveText } from './engine'
 
-describe('движок сценария', () => {
-  const initial = initState(demo)
-  const plan = choose(demo, initial, 'continue')
+function play(...choices: string[]) {
+  let state = initState(order)
+  for (const id of ['open', 'take', ...choices]) {
+    state = choose(order, state, id)
+    if (state.pending) state = advance(order, state)
+  }
+  return state
+}
 
-  it('начинает с брифа и записывает переход к плану', () => {
-    expect(initial).toEqual({ sceneId: 'brief', flags: [], quality: 0, speed: 0, history: [] })
-    expect(plan).toEqual({
-      ...initial, sceneId: 'plan', history: [{ sceneId: 'brief', choiceId: 'continue' }],
-    })
-  })
-
+describe('сценарий заказа', () => {
   it.each([
-    ['review', 'reviewed', ['review'], 1, 0],
-    ['skip', 'quick', [], 0, 1],
-  ] as const)('применяет выбор %s без изменения исходного состояния', (id, sceneId, flags, quality, speed) => {
-    const before = structuredClone(plan)
-    const next = choose(demo, plan, id)
-    expect(next).toEqual({
-      sceneId, flags, quality, speed,
-      history: [...before.history, { sceneId: 'plan', choiceId: id }],
-    })
-    expect(plan).toEqual(before)
-    expect(isFinal(demo.scenes[sceneId]!)).toBe(true)
-    expect(isFinal(demo.scenes.plan!)).toBe(false)
+    { route: ['skip', 'single', 'leave', 'skip', 'now'], ending: 'fire', quality: 0 },
+    { route: ['ask', 'split', 'server', 'review', 'rollback'], ending: 'contract', quality: 5 },
+    { route: ['ask', 'split', 'leave', 'review', 'rollback'], ending: 'mixed', quality: 4 },
+  ])('проходит до финала $ending', ({ route, ending, quality }) => {
+    const night = play(...route)
+    expect(night.sceneId).toBe('night')
+    expect(order.scenes.night!.choices).toEqual([])
+    expect(advance(order, night)).toMatchObject({ sceneId: ending, quality })
   })
 
-  it('отклоняет неизвестный выбор', () => {
-    expect(() => choose(demo, initial, 'missing')).toThrow('Неизвестный выбор')
+  it.each(['leave', 'server'])('показывает итог ревью после выбора %s', id => {
+    const before = play('ask', 'split', id)
+    const snapshot = structuredClone(before)
+    const reviewed = choose(order, before, 'review')
+    expect(before).toEqual(snapshot)
+    expect(reviewed.flags).not.toContain('leak')
+    expect(reviewed.pending?.text).toHaveLength(id === 'leave' ? 2 : 1)
+    expect(reviewed.pending?.text.join(' ').includes('ключ CRM')).toBe(id === 'leave')
+    expect(reviewed.sceneId).toBe('review')
+    expect(() => choose(order, reviewed, 'review')).toThrow()
+    expect(advance(order, reviewed).sceneId).toBe('deploy')
   })
 
-  it('учитывает накопленные эффекты при выборе финала', () => {
-    const state = { ...plan, quality: 2, speed: 3, flags: ['review'] }
-    expect(choose(demo, state, 'skip')).toMatchObject({ sceneId: 'reviewed', quality: 2, speed: 4 })
+  it.each(['ask', 'skip'])('учитывает решение на брифе %s', id => {
+    const code = play(id, 'single')
+    const lines = resolveText(order.scenes.code!.body, code)
+    expect(lines.some(text => text.includes('у нас Битрикс'))).toBe(id === 'skip')
+    expect(code.speed).toBe(id === 'skip' ? -1 : 0)
+    const night = play(id, 'single', 'server', 'review', 'now')
+    const body = resolveText(order.scenes.night!.body, night)
+    expect(body).toHaveLength(3)
+    expect(body[1]).toContain(id === 'ask' ? 'Заявки ждут в очереди' : 'Заявки пропадают')
+    expect(body[2]).toContain('У Петра так было 02.11')
+  })
+
+  it('возвращает из своего заказа к сообщению клиента', () => {
+    const opened = choose(order, initState(order), 'open')
+    const custom = choose(order, opened, 'custom')
+    expect(custom.sceneId).toBe('custom')
+    expect(choose(order, custom, 'back').sceneId).toBe('order')
+    expect(() => choose(order, opened, 'missing')).toThrow('Неизвестный выбор')
+  })
+
+  it('показывает три подтверждения даже без решений', () => {
+    const report = buildReport(initState(order))
+    expect(report).toHaveLength(3)
+    for (const reason of report) {
+      expect(reason.confirmation.length).toBeGreaterThan(0)
+      expect(reason.decisions).toEqual([])
+    }
+  })
+
+  it('связывает отчёт с пройденной ночью и выбранными ответами', () => {
+    const good = advance(order, play('ask', 'split', 'server', 'review', 'rollback'))
+    expect(buildReport(good).map(reason => reason.decisions)).toEqual([
+      ['Выкатить с копией и планом отката, проверить на живой заявке', 'Ночь'],
+      ['Вернуть: ключ на сервер', 'Ревью кода и безопасности'],
+      ['Задавай', 'Разбить на подзадачи для агентов'],
+    ])
+    const fire = advance(order, play('skip', 'single', 'leave', 'skip', 'now'))
+    expect(buildReport(fire).map(reason => reason.decisions)).toEqual([['Ночь'], [], []])
   })
 })
 
@@ -51,7 +90,7 @@ describe('pickFinal', () => {
     { flags: [], quality: 2, expected: 'quality' },
     { flags: ['review'], quality: 1, expected: 'fallback' },
   ])('выбирает $expected по порядку правил', ({ flags, quality, expected }) => {
-    const state: GameState = { ...initState(demo), flags, quality }
+    const state: GameState = { ...initState(order), flags, quality }
     expect(pickFinal(state, rules)).toBe(expected)
   })
 })
