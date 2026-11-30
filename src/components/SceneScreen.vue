@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nbsp } from '../utils/typography'
 import { computed } from 'vue'
 import type { Scene, TextBlock } from '../scenario/types'
 
@@ -13,10 +14,10 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
 
 <template>
   <section :data-scene="scene.id">
-    <div class="strip">Заказ в студию <span aria-hidden="true">▰</span></div>
+    <div class="strip">{{ nbsp('Заказ в студию') }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
-      <p v-if="orderLabel" class="order-label">Заказ: {{ orderLabel }}</p>
-      <h1 v-if="scene.title">{{ step >= 0 ? (step + 1) + '. ' : '' }}{{ scene.title }}</h1>
+      <p v-if="orderLabel" class="order-label">Заказ: {{ nbsp(orderLabel) }}</p>
+      <h1 v-if="scene.title">{{ step >= 0 ? (step + 1) + '. ' : '' }}{{ nbsp(scene.title) }}</h1>
       <ol v-if="step >= 0" class="pipeline" aria-label="Этапы конвейера">
         <li v-for="([stage, label], i) in stages" :key="stage" :aria-current="i === step ? 'step' : undefined">
           <span v-if="i < step" aria-label="Пройдено">✓ </span>{{ label }}
@@ -27,10 +28,10 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
           <pre v-if="block.kind === 'code'"><code>{{ block.text }}</code></pre>
           <div v-else-if="block.kind === 'ai' || block.kind === 'client' || block.kind === 'speaker'" class="dialogue">
             <span v-if="block.kind === 'ai'" class="robot" aria-hidden="true"></span>
-            <p class="bubble">{{ block.text }}</p>
+            <p class="bubble">{{ nbsp(block.text) }}</p>
           </div>
-          <aside v-else-if="block.kind === 'aside'">{{ block.text }}</aside>
-          <p v-else>{{ block.text }}</p>
+          <aside v-else-if="block.kind === 'aside'">{{ nbsp(block.text) }}</aside>
+          <p v-else>{{ nbsp(block.text) }}</p>
         </template>
       </div>
       <div class="actions">
@@ -38,7 +39,7 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
         <button v-else-if="outcome || scene.next" @click="$emit('next')">Дальше</button>
         <template v-else>
           <button v-for="choice in scene.choices" :key="choice.id" @click="$emit('choose', choice.id)">
-            {{ choice.label }}
+            {{ nbsp(choice.label) }}
           </button>
         </template>
       </div>

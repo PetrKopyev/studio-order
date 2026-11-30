@@ -1,9 +1,13 @@
+<script setup lang="ts">
+import { nbsp } from '../utils/typography'
+</script>
+
 <template>
   <section>
-    <div class="strip">Заказ в студию <span aria-hidden="true">▰</span></div>
+    <div class="strip">{{ nbsp('Заказ в студию') }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
       <h1>AI Workflow</h1>
-      <p>[текст о процессе работы]</p>
+      <p>{{ nbsp('[текст о процессе работы]') }}</p>
     </div>
   </section>
 </template>

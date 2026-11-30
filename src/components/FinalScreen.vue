@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nbsp } from '../utils/typography'
 import type { buildReport } from '../engine/engine'
 
 defineProps<{ report: ReturnType<typeof buildReport> }>()
@@ -8,14 +9,14 @@ defineProps<{ report: ReturnType<typeof buildReport> }>()
   <section class="report">
     <div class="strip">Отчёт <span aria-hidden="true">▰</span></div>
     <div class="inside">
-      <h2>Что ты сейчас увидел</h2>
+      <h2>{{ nbsp('Что ты сейчас увидел') }}</h2>
       <ol class="reasons">
         <li v-for="(reason, i) in report" :key="reason.title">
           <span class="number" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
           <div>
-            <h3>{{ reason.title }}</h3>
-            <p>{{ reason.confirmation }}</p>
-            <small v-if="reason.decisions.length">решения: {{ reason.decisions.join('; ') }}</small>
+            <h3>{{ nbsp(reason.title) }}</h3>
+            <p>{{ nbsp(reason.confirmation) }}</p>
+            <small v-if="reason.decisions.length">решения: {{ nbsp(reason.decisions.join('; ')) }}</small>
           </div>
         </li>
       </ol>

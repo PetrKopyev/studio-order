@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nbsp } from '../utils/typography'
 import { onUnmounted, ref } from 'vue'
 import { requestPlan, type PlanResult } from '../api/plan'
 
@@ -30,21 +31,21 @@ async function submit() {
 
 <template>
   <section>
-    <div class="strip">Заказ в студию <span aria-hidden="true">▰</span></div>
+    <div class="strip">{{ nbsp('Заказ в студию') }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
-      <h1>{{ title }}</h1>
+      <h1>{{ nbsp(title) }}</h1>
       <template v-if="result && 'plan' in result">
         <div>
-          <p class="badge">{{ labels[result.source] }}</p>
+          <p class="badge">{{ nbsp(labels[result.source]) }}</p>
           <small>Цепочка: ГигаЧат → YandexGPT → готовый сценарий</small>
         </div>
         <div>
           <h2>Шаги</h2>
-          <ol><li v-for="(step, i) in result.plan.steps" :key="i">{{ step }}</li></ol>
+          <ol><li v-for="(step, i) in result.plan.steps" :key="i">{{ nbsp(step) }}</li></ol>
         </div>
         <div>
           <h2>Риски</h2>
-          <ul><li v-for="(risk, i) in result.plan.risks" :key="i">{{ risk }}</li></ul>
+          <ul><li v-for="(risk, i) in result.plan.risks" :key="i">{{ nbsp(risk) }}</li></ul>
         </div>
         <button class="primary" @click="emit('start', request.trim())">Запустить конвейер</button>
       </template>
@@ -53,16 +54,16 @@ async function submit() {
         <textarea id="request" v-model="request" rows="4" maxlength="300"
           :readonly="loading || result?.status === 429" :aria-invalid="result?.status === 400"
           :aria-describedby="result?.status === 400 ? 'counter field-error' : 'counter'"
-          placeholder="Например: бот, который принимает заявки из Telegram и ставит задачи в YouGile"
+          :placeholder="nbsp('Например: бот, который принимает заявки из Telegram и ставит задачи в YouGile')"
           @input="result = undefined" />
         <small id="counter">{{ request.length }} / 300</small>
-        <p v-if="result?.status === 400" id="field-error" role="alert">{{ result.error }}</p>
+        <p v-if="result?.status === 400" id="field-error" role="alert">{{ nbsp(result.error) }}</p>
         <template v-if="result?.status === 429">
-          <p role="alert">{{ result.error }}</p>
+          <p role="alert">{{ nbsp(result.error) }}</p>
           <button type="button" class="primary" @click="emit('start', '')">Взять готовый заказ</button>
         </template>
         <template v-else>
-          <p v-if="loading" class="loading" role="status">Пётр раскладывает заказ на подзадачи…</p>
+          <p v-if="loading" class="loading" role="status">{{ nbsp('Пётр раскладывает заказ на подзадачи…') }}</p>
           <button class="primary" type="submit" :disabled="loading || !request.trim()">Отправить Петру</button>
         </template>
       </form>
