@@ -21,6 +21,11 @@ describe('разбор плана модели', () => {
     expect(parsePlan(JSON.stringify({ ...plan, extra: true }))).toEqual(plan)
   })
 
+  it('убирает хвостовые точки с запятой и запятые, сохраняя точку', () => {
+    const steps = ['Бриф; ', 'Разработка,', 'Выкладка.']
+    expect(parsePlan(JSON.stringify({ ...plan, steps })).steps).toEqual(['Бриф', 'Разработка', 'Выкладка.'])
+  })
+
   it('сохраняет первые пять шагов и первые три риска', () => {
     const steps = [...plan.steps, 'Ревью', 'Замеры']
     const risks = [...plan.risks, 'Задержка']
