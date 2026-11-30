@@ -1,0 +1,92 @@
+type Fragment = { text: string; code: boolean }
+
+function inline(text: string): Fragment[] {
+  return text.split('`').map((part, index) => ({ text: part, code: index % 2 === 1 }))
+}
+
+type Link = { label: string; url: string }
+type Metric = { label: string; value?: string }
+type WorkflowCard = { title: string } & (
+  | { kind: 'paragraph'; body: Fragment[]; link?: Link }
+  | { kind: 'list'; items: Fragment[][] }
+  | { kind: 'metrics'; items: Metric[] }
+)
+
+export function metricRows(items: Metric[]): Metric[] {
+  if (items.some(item => item.value !== undefined)) return items
+  return [{ label: items.map(item => item.label).join(', ') }]
+}
+
+export const panelLabel = 'Заказ в студию'
+export const pendingMetric = 'Итог — после финального ревью'
+export const workflowTitle = 'AI Workflow'
+export const workflowCards: WorkflowCard[] = [
+  {
+    title: 'Кто что делал.',
+    kind: 'paragraph',
+    body: inline('Пётр — ставит задачу и принимает решения: концепция, сценарий, стиль, ключи. Claude Code (Opus 5.5) — ведущий: разбирает задание, пишет задания агентам и проверяет их работу; код сам не пишет. Codex (gpt-6.2-astra) — пишет код. Kimi — перепроверяет за Codex.'),
+  },
+  {
+    title: 'Инструменты.',
+    kind: 'paragraph',
+    body: inline('Vercel CLI — выкладка и подключение Redis. Безголовый Playwright — проверка экранов на 390 и 1280. Память Claude о проектах Петра — из неё факты для сценария.'),
+  },
+  {
+    title: 'Задания и промпты.',
+    kind: 'paragraph',
+    body: inline('Каждое задание — файл в `.tasks/` в репозитории: контекст, что сделать, какие файлы не трогать, как проверить. Это и есть промпты.'),
+    link: { label: 'Открыть задания', url: 'https://github.com/PetrKopyev/studio-order/tree/main/.tasks' },
+  },
+  {
+    title: 'Как проверял.',
+    kind: 'paragraph',
+    body: inline('Три слоя на каждое задание: Kimi читает diff, Claude читает код и сам прогоняет тесты, потом проходит интерфейс в браузере и смотрит логи функции на проде. В конце — полное ревью кода, безопасности и интерфейса.'),
+  },
+  {
+    title: 'Где ИИ ошибся и что переписано',
+    kind: 'list',
+    items: [
+      'Строка кода в сцене выводилась обычным текстом → отдельный блок кода в данных сценария (нашёл Kimi).',
+      'Отчёт был привязан к одному сценарию → описание отчёта вынесено в данные (нашёл Kimi).',
+      'Лимит брал IP из `x-forwarded-for`, который клиент подставляет сам → IP из `x-real-ip`, его ставит Vercel (нашёл Kimi).',
+      '`.gitignore` не пустил бы `.env.example` в репозиторий → исключение для этого файла (нашёл Claude).',
+      'Служебная надпись «КОМИКС» в шапках панелей → «Заказ в студию» (нашёл Claude).',
+      'ГигаЧат отвечал пунктами-объектами и битым JSON → образец формата в промпте, разбор прощает типичные отклонения (нашёл Claude по логам прода).',
+      'Висячие предлоги в конце строк → неразрывные пробелы во всех текстах (нашёл Пётр).',
+      'Kimi трижды поднял ложную тревогу: параллельные задания шли в одной копии → файлы задания называются явно.',
+      'Claude в первом списке моделей не предложил ГигаЧат → Пётр спросил, выбрали ГигаЧат, YandexGPT — резерв.',
+    ].map(inline),
+  },
+  {
+    title: 'Время по этапам',
+    kind: 'metrics',
+    items: metricRows(['Разбор и план', 'Каркас', 'Сценарий', 'Стиль и ИИ-функция', 'Ревью'].map(label => ({ label }))),
+  },
+  {
+    title: 'Токены',
+    kind: 'metrics',
+    items: metricRows(['Codex', 'Kimi', 'Claude'].map(label => ({ label }))),
+  },
+]
+
+export const stackTitle = 'Стек'
+export const stackItems: { title: string; reason: string }[] = [
+  { title: 'Vue 3 + Vite + TypeScript', reason: 'Одна страница: не нужны роутер и серверный рендер, поэтому без Nuxt/Next. Типы ловят ошибки в данных сценария.' },
+  { title: 'Сценарий — данные, движок — чистые функции', reason: 'Текст меняется без правки кода, движок проверяется тестами без браузера.' },
+  { title: 'Vercel', reason: 'Страница и одна серверная функция в одном проекте, бесплатно. Регион — Франкфурт.' },
+  { title: 'ГигаЧат → YandexGPT → готовый сценарий', reason: 'Российские модели, доступны из РФ. Если обе упадут, демо не ломается.' },
+  { title: 'Upstash Redis', reason: 'Лимит запросов: 5 в час с одного IP и 300 в день на всех, чтобы никто не сжёг ключи.' },
+  { title: 'Чего нет и почему', reason: 'Нет базы, авторизации и UI-кита: масштаб — одна страница. Комикс-стиль — свой CSS, 7,6 КБ.' },
+  { title: 'Vitest + Playwright', reason: 'Тесты логики и проверка экранов в браузере.' },
+]
+
+export const reportLabels = {
+  strip: 'Отчёт',
+  title: 'Что ты сейчас увидел',
+  decisions: 'решения:',
+  contacts: 'Контакты',
+}
+export const contacts: Link[] = [
+  { label: 'Telegram @petrkopev', url: 'https://t.me/petrkopev' },
+  { label: 'GitHub PetrKopyev', url: 'https://github.com/PetrKopyev' },
+]

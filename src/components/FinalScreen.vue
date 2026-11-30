@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nbsp } from '../utils/typography'
+import { contacts, reportLabels } from '../content/about'
 import type { buildReport } from '../engine/engine'
 
 defineProps<{ report: ReturnType<typeof buildReport> }>()
@@ -7,20 +8,25 @@ defineProps<{ report: ReturnType<typeof buildReport> }>()
 
 <template>
   <section class="report">
-    <div class="strip">Отчёт <span aria-hidden="true">▰</span></div>
+    <div class="strip">{{ nbsp(reportLabels.strip) }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
-      <h2>{{ nbsp('Что ты сейчас увидел') }}</h2>
+      <h2>{{ nbsp(reportLabels.title) }}</h2>
       <ol class="reasons">
         <li v-for="(reason, i) in report" :key="reason.title">
           <span class="number" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
           <div>
             <h3>{{ nbsp(reason.title) }}</h3>
             <p>{{ nbsp(reason.confirmation) }}</p>
-            <small v-if="reason.decisions.length">решения: {{ nbsp(reason.decisions.join('; ')) }}</small>
+            <small v-if="reason.decisions.length">{{ nbsp(reportLabels.decisions) }} {{ nbsp(reason.decisions.join('; ')) }}</small>
           </div>
         </li>
       </ol>
-      <footer><h3>Контакты</h3><span>Telegram</span><span>GitHub</span></footer>
+      <footer>
+        <h3>{{ nbsp(reportLabels.contacts) }}</h3>
+        <a v-for="contact in contacts" :key="contact.url" :href="contact.url" target="_blank" rel="noopener">
+          {{ nbsp(contact.label) }}
+        </a>
+      </footer>
     </div>
   </section>
 </template>
