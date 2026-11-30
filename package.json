@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "tsc -p tsconfig.api.json && vue-tsc -b && vite build",
     "test": "vitest run",
     "preview": "vite preview"
   },

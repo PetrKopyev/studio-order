@@ -1,5 +1,4 @@
-import { order, reportReasons } from '../scenario/order'
-import type { Effects, FinalRule, GameState, Scenario, Scene, TextBlock } from '../scenario/types'
+import type { Effects, FinalRule, GameState, ReportReason, Scenario, Scene, TextBlock } from '../scenario/types'
 
 export function initState(scenario: Scenario): GameState {
   return { sceneId: scenario.start, flags: [], quality: 0, speed: 0, history: [] }
@@ -18,11 +17,11 @@ export function pickFinal(state: GameState, finals: FinalRule[]): string {
   return match.sceneId
 }
 
-export function resolveText(blocks: TextBlock[], state: GameState): string[] {
+export function resolveText(blocks: TextBlock[], state: GameState): TextBlock[] {
   return blocks.filter(({ ifFlag, ifNotFlag }) =>
     (ifFlag === undefined || state.flags.includes(ifFlag)) &&
     (ifNotFlag === undefined || !state.flags.includes(ifNotFlag)),
-  ).map(block => block.text)
+  )
 }
 
 function applyEffects(state: GameState, effects?: Effects): GameState {
@@ -67,16 +66,12 @@ export function advance(scenario: Scenario, state: GameState): GameState {
   }, scene.next)
 }
 
-export function buildReport(state: GameState) {
-  return reportReasons.map(({ title, confirmation, evidence }) => {
-    const decisions: string[] = []
-    for (const item of evidence) {
-      const choiceId = 'choiceId' in item ? item.choiceId : undefined
-      if (!state.history.some(entry => entry.sceneId === item.sceneId && entry.choiceId === choiceId)) continue
-      const scene = order.scenes[item.sceneId]!
-      const label = scene.choices.find(choice => choice.id === choiceId)?.label ?? scene.title
-      decisions.push(label)
-    }
-    return { title, confirmation, decisions }
-  })
+export function buildReport(reasons: ReportReason[], state: GameState) {
+  return reasons.map(({ title, confirmation, evidence }) => ({
+    title,
+    confirmation,
+    decisions: evidence.filter(rule => state.history.some(entry =>
+      entry.sceneId === rule.sceneId && entry.choiceId === rule.choiceId,
+    )).map(rule => rule.label),
+  }))
 }

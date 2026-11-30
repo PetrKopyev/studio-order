@@ -17,15 +17,60 @@ function next() {
 </script>
 
 <template>
-  <nav aria-label="Разделы приложения">
-    <button :aria-pressed="section === 'game'" @click="section = 'game'">Игра</button>
-    <button :aria-pressed="section === 'workflow'" @click="section = 'workflow'">AI Workflow</button>
-    <button :aria-pressed="section === 'stack'" @click="section = 'stack'">Стек</button>
-  </nav>
-  <main>
-    <AiWorkflowScreen v-if="section === 'workflow'" />
-    <StackScreen v-else-if="section === 'stack'" />
-    <FinalScreen v-else-if="isFinal(scene)" :scene="scene" :body="resolveText(scene.body, state)" :report="buildReport(state)" @restart="restart" />
-    <SceneScreen v-else :scene="scene" :body="resolveText(scene.body, state)" :outcome="state.pending?.text" @next="next" @choose="choose" />
+  <header>
+    <div class="masthead">
+      <span class="brand">MOX</span>
+      <nav aria-label="Разделы приложения">
+        <button :aria-pressed="section === 'game'" @click="section = 'game'">Игра</button>
+        <button :aria-pressed="section === 'workflow'" @click="section = 'workflow'">AI Workflow</button>
+        <button :aria-pressed="section === 'stack'" @click="section = 'stack'">Стек</button>
+      </nav>
+    </div>
+  </header>
+  <main :key="[section, scene.id, Boolean(state.pending)].join('-')">
+    <AiWorkflowScreen v-if="section === 'workflow'" class="panel" />
+    <StackScreen v-else-if="section === 'stack'" class="panel" />
+    <template v-else>
+      <SceneScreen class="panel" :scene="scene" :body="resolveText(scene.body, state)" :outcome="state.pending?.text"
+        @next="next" @choose="choose" @restart="restart" />
+      <FinalScreen v-if="isFinal(scene)" class="panel" :report="buildReport(order.report, state)" />
+    </template>
   </main>
 </template>
+
+<style scoped>
+header { background: var(--yellow); border-bottom: var(--line); }
+.masthead, main { max-width: 1440px; margin: auto; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 14px clamp(16px, 3vw, 46px); }
+.brand { font-size: 30px; font-style: italic; font-weight: 950; letter-spacing: -.09em; }
+nav { display: flex; gap: 8px; }
+button, main :deep(button) {
+  color: var(--ink); background: var(--white); border: var(--thin); box-shadow: var(--small-shadow);
+  font-family: inherit; font-size: 15px; font-weight: 750; line-height: 1.35;
+  min-height: 46px; padding: 10px 14px; cursor: pointer;
+}
+nav button { background: transparent; border-color: transparent; box-shadow: none; }
+nav button[aria-pressed="true"] { background: var(--white); border-color: var(--ink); box-shadow: var(--small-shadow); }
+button:hover, main :deep(button:hover) { text-decoration: underline; }
+main { display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: clamp(24px, 4vw, 60px) clamp(16px, 3vw, 46px); }
+.panel { flex: 1; min-width: 0; max-width: 760px; border: var(--line); background: var(--paper); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+main :deep(.strip) { background: var(--accent, var(--blue)); border-bottom: var(--line); padding: 10px 18px; display: flex; justify-content: space-between; font: 900 13px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+main :deep(.inside) { padding: var(--inset); }
+main :deep(h1), main :deep(h2) { font-weight: 950; font-style: italic; line-height: 1.05; letter-spacing: -.05em; }
+main :deep(h1) { font-size: clamp(44px, 5vw, 76px); }
+main :deep(h2) { font-size: clamp(34px, 3vw, 49px); }
+@media (prefers-reduced-motion: no-preference) {
+  .panel { animation: arrive .18s ease-out; }
+  @keyframes arrive { from { transform: translateY(6px); opacity: .6; } }
+}
+@media (max-width: 880px) {
+  main { flex-direction: column; align-items: center; }
+  .panel { width: 100%; }
+}
+@media (max-width: 480px) {
+  .masthead { flex-wrap: wrap; gap: 4px; }
+  nav { width: 100%; }
+  nav button { flex: auto; padding-inline: 6px; }
+  main :deep(button) { width: 100%; }
+}
+</style>

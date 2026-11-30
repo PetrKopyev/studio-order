@@ -31,7 +31,7 @@ describe('сценарий заказа', () => {
     expect(before).toEqual(snapshot)
     expect(reviewed.flags).not.toContain('leak')
     expect(reviewed.pending?.text).toHaveLength(id === 'leave' ? 2 : 1)
-    expect(reviewed.pending?.text.join(' ').includes('ключ CRM')).toBe(id === 'leave')
+    expect(reviewed.pending?.text.map(block => block.text).join(' ').includes('ключ CRM')).toBe(id === 'leave')
     expect(reviewed.sceneId).toBe('review')
     expect(() => choose(order, reviewed, 'review')).toThrow()
     expect(advance(order, reviewed).sceneId).toBe('deploy')
@@ -40,13 +40,14 @@ describe('сценарий заказа', () => {
   it.each(['ask', 'skip'])('учитывает решение на брифе %s', id => {
     const code = play(id, 'single')
     const lines = resolveText(order.scenes.code!.body, code)
-    expect(lines.some(text => text.includes('у нас Битрикс'))).toBe(id === 'skip')
+    expect(lines.some(({ text }) => text.includes('у нас Битрикс'))).toBe(id === 'skip')
+    expect(lines.filter(block => block.kind === 'code')).toEqual([{ kind: 'code', text: 'const BITRIX_TOKEN = "…"' }])
     expect(code.speed).toBe(id === 'skip' ? -1 : 0)
     const night = play(id, 'single', 'server', 'review', 'now')
     const body = resolveText(order.scenes.night!.body, night)
     expect(body).toHaveLength(3)
-    expect(body[1]).toContain(id === 'ask' ? 'Заявки ждут в очереди' : 'Заявки пропадают')
-    expect(body[2]).toContain('У Петра так было 02.11')
+    expect(body[1]?.text).toContain(id === 'ask' ? 'Заявки ждут в очереди' : 'Заявки пропадают')
+    expect(body[2]?.text).toContain('У Петра так было 02.11')
   })
 
   it('возвращает из своего заказа к сообщению клиента', () => {
@@ -58,7 +59,7 @@ describe('сценарий заказа', () => {
   })
 
   it('показывает три подтверждения даже без решений', () => {
-    const report = buildReport(initState(order))
+    const report = buildReport(order.report, initState(order))
     expect(report).toHaveLength(3)
     for (const reason of report) {
       expect(reason.confirmation.length).toBeGreaterThan(0)
@@ -68,13 +69,13 @@ describe('сценарий заказа', () => {
 
   it('связывает отчёт с пройденной ночью и выбранными ответами', () => {
     const good = advance(order, play('ask', 'split', 'server', 'review', 'rollback'))
-    expect(buildReport(good).map(reason => reason.decisions)).toEqual([
-      ['Выкатить с копией и планом отката, проверить на живой заявке', 'Ночь'],
-      ['Вернуть: ключ на сервер', 'Ревью кода и безопасности'],
-      ['Задавай', 'Разбить на подзадачи для агентов'],
+    expect(buildReport(order.report, good).map(reason => reason.decisions)).toEqual([
+      ['выкладка с копией и откатом', 'ночная сцена'],
+      ['ключ на сервер', 'ревью'],
+      ['вопросы на брифе', 'план с очередью'],
     ])
     const fire = advance(order, play('skip', 'single', 'leave', 'skip', 'now'))
-    expect(buildReport(fire).map(reason => reason.decisions)).toEqual([['Ночь'], [], []])
+    expect(buildReport(order.report, fire).map(reason => reason.decisions)).toEqual([['ночная сцена'], [], []])
   })
 })
 

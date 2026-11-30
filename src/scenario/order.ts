@@ -16,6 +16,7 @@ export const order: Scenario = {
       title: "Заказ",
       body: [
         {
+          kind: "client",
           text: "Здравствуйте! Заявки с сайта теряются, менеджеры видят их через день. Хотим, чтобы заявка сразу попадала в CRM, а менеджеру приходило сообщение в Telegram. Сделаете к понедельнику?",
         },
       ],
@@ -35,7 +36,7 @@ export const order: Scenario = {
       id: "brief",
       stage: "brief",
       title: "Бриф",
-      body: [ { text: "Ты передаёшь заказ Петру. Он отвечает: „Беру. Можно я сначала задам клиенту три вопроса?“" } ],
+      body: [ { text: "Ты передаёшь заказ Петру. Он отвечает:" }, { kind: "speaker", text: "„Беру. Можно я сначала задам клиенту три вопроса?“" } ],
       choices: [
         {
           id: "skip",
@@ -52,7 +53,8 @@ export const order: Scenario = {
             {
               text: "1. Какая CRM: amoCRM или Битрикс24? 2. Что делать, если CRM недоступна? 3. Кто получает сообщение, если менеджер в отпуске?",
             },
-            { text: "Клиент: «Битрикс24. Ой, про недоступность не думали.»" },
+            { text: "Клиент:" },
+            { kind: "client", text: "«Битрикс24. Ой, про недоступность не думали.»" },
           ],
           effects: { flags: [ "brief" ], quality: 1 },
         },
@@ -88,10 +90,13 @@ export const order: Scenario = {
       stage: "code",
       title: "Код",
       body: [
-        { text: "Клиент пишет: „Кстати, у нас Битрикс, а не amo“. Половину кода — заново.", ifFlag: "no_brief" },
-        {
-          text: "Codex принёс код. В нём строчка const BITRIX_TOKEN = \"…\" прямо в коде страницы. Комментарий ИИ: „Так проще, всё работает“.",
-        },
+        { text: "Клиент пишет:", ifFlag: "no_brief" },
+        { kind: "client", text: "„Кстати, у нас Битрикс, а не amo“.", ifFlag: "no_brief" },
+        { text: "Половину кода — заново.", ifFlag: "no_brief" },
+        { text: "Codex принёс код. В нём строчка" },
+        { kind: "code", text: 'const BITRIX_TOKEN = "…"' },
+        { text: "прямо в коде страницы. Комментарий ИИ:" },
+        { kind: "ai", text: "„Так проще, всё работает“." },
       ],
       choices: [
         { id: "leave", label: "Работает же, оставить", next: "review", effects: { flags: [ "leak" ] } },
@@ -109,7 +114,7 @@ export const order: Scenario = {
       id: "review",
       stage: "review",
       title: "Ревью",
-      body: [ { text: "18:20. Клиент: „Ну что там?“" } ],
+      body: [ { text: "18:20. Клиент:" }, { kind: "client", text: "„Ну что там?“" } ],
       choices: [
         {
           id: "skip",
@@ -164,6 +169,7 @@ export const order: Scenario = {
         },
         { text: "Заявки пропадают. Узнали утром, от клиента.", ifNotFlag: "brief" },
         {
+          kind: "aside",
           text: "У Петра так было 02.11: хостер упал целиком, вместе с копиями. К 04.11 прод работал на новом сервере, из копии, которая лежала в другом месте.",
         },
       ],
@@ -182,9 +188,9 @@ export const order: Scenario = {
       stage: "final",
       title: "Клиент продлил контракт",
       body: [
-        {
-          text: "В понедельник клиент пишет: „Заявки прилетают за секунду. А можно ещё…“ — и приносит следующий заказ.",
-        },
+        { text: "В понедельник клиент пишет:" },
+        { kind: "client", text: "„Заявки прилетают за секунду. А можно ещё…“" },
+        { text: "— и приносит следующий заказ." },
       ],
       choices: [],
     },
@@ -202,22 +208,21 @@ export const order: Scenario = {
     { sceneId: "contract", when: { minQuality: 5 } },
     { sceneId: "mixed", when: {} },
   ],
+  report: [
+    {
+      title: "Довожу до прода, а не до демки.",
+      confirmation: "Притяжение (prityazh.ru) работает в проде; авария хостера 02.11 → прод снова работает 04.11.",
+      evidence: [ { sceneId: "deploy", choiceId: "rollback", label: "выкладка с копией и откатом" }, { sceneId: "night", label: "ночная сцена" } ],
+    },
+    {
+      title: "ИИ-код не уходит без проверки.",
+      confirmation: "Codex пишет, Kimi перепроверяет, отдельно ревью кода, безопасности и интерфейса. Это приложение собрано так же — подробности в «AI Workflow».",
+      evidence: [ { sceneId: "code", choiceId: "server", label: "ключ на сервер" }, { sceneId: "review", choiceId: "review", label: "ревью" } ],
+    },
+    {
+      title: "Автоматизирую связками сервисов.",
+      confirmation: "Мост YouGile → Claude Code; алерты в обход блокировки Telegram: сервер → очередь → мак → бот.",
+      evidence: [ { sceneId: "brief", choiceId: "ask", label: "вопросы на брифе" }, { sceneId: "plan", choiceId: "split", label: "план с очередью" } ],
+    },
+  ],
 }
-
-export const reportReasons = [
-  {
-    title: "Довожу до прода, а не до демки.",
-    confirmation: "Притяжение (prityazh.ru) работает в проде; авария хостера 02.11 → прод снова работает 04.11.",
-    evidence: [ { sceneId: "deploy", choiceId: "rollback" }, { sceneId: "night" } ],
-  },
-  {
-    title: "ИИ-код не уходит без проверки.",
-    confirmation: "Codex пишет, Kimi перепроверяет, отдельно ревью кода, безопасности и интерфейса. Это приложение собрано так же — подробности в «AI Workflow».",
-    evidence: [ { sceneId: "code", choiceId: "server" }, { sceneId: "review", choiceId: "review" } ],
-  },
-  {
-    title: "Автоматизирую связками сервисов.",
-    confirmation: "Мост YouGile → Claude Code; алерты в обход блокировки Telegram: сервер → очередь → мак → бот.",
-    evidence: [ { sceneId: "brief", choiceId: "ask" }, { sceneId: "plan", choiceId: "split" } ],
-  },
-] as const

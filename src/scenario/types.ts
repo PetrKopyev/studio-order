@@ -1,5 +1,6 @@
 export interface TextBlock {
   text: string
+  kind?: 'code' | 'ai' | 'client' | 'speaker' | 'aside'
   ifFlag?: string
   ifNotFlag?: string
 }
@@ -34,7 +35,14 @@ export interface FinalRule {
   when: { flag?: string; minQuality?: number }
 }
 
+export interface ReportReason {
+  title: string
+  confirmation: string
+  evidence: { sceneId: string; choiceId?: string; label: string }[]
+}
+
 export interface Scenario {
+  report: ReportReason[]
   start: string
   scenes: Record<string, Scene>
   finals?: FinalRule[]
@@ -46,5 +54,5 @@ export interface GameState {
   quality: number
   speed: number
   history: { sceneId: string; choiceId?: string }[]
-  pending?: { text: string[]; next: string }
+  pending?: { text: TextBlock[]; next: string }
 }

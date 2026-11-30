@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validate } from './validate'
+import { validate } from './validate.js'
 
 describe('validate', () => {
   it('обрезает пробелы до проверки длины', () => {

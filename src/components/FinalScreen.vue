@@ -1,25 +1,36 @@
 <script setup lang="ts">
 import type { buildReport } from '../engine/engine'
-import type { Scene } from '../scenario/types'
 
-defineProps<{ scene: Scene; body: string[]; report: ReturnType<typeof buildReport> }>()
-defineEmits<{ restart: [] }>()
+defineProps<{ report: ReturnType<typeof buildReport> }>()
 </script>
 
 <template>
-  <h1>{{ scene.title }}</h1>
-  <p v-for="line in body" :key="line">{{ line }}</p>
-  <button @click="$emit('restart')">Переиграть</button>
-  <h2>Что ты сейчас увидел</h2>
-  <section v-for="reason in report" :key="reason.title">
-    <h3>{{ reason.title }}</h3>
-    <ul v-if="reason.decisions.length">
-      <li v-for="decision in reason.decisions" :key="decision">{{ decision }}</li>
-    </ul>
-    <p>{{ reason.confirmation }}</p>
+  <section class="report">
+    <div class="strip">Отчёт <span aria-hidden="true">▰</span></div>
+    <div class="inside">
+      <h2>Что ты сейчас увидел</h2>
+      <ol class="reasons">
+        <li v-for="(reason, i) in report" :key="reason.title">
+          <span class="number" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
+          <div>
+            <h3>{{ reason.title }}</h3>
+            <p>{{ reason.confirmation }}</p>
+            <small v-if="reason.decisions.length">решения: {{ reason.decisions.join('; ') }}</small>
+          </div>
+        </li>
+      </ol>
+      <footer><h3>Контакты</h3><span>Telegram</span><span>GitHub</span></footer>
+    </div>
   </section>
-  <footer>
-    <h2>Контакты</h2>
-    <a>Telegram</a> · <a>GitHub</a>
-  </footer>
 </template>
+
+<style scoped>
+.report { --accent: var(--red); }
+.reasons { margin-top: 24px; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 19px 0; border-top: var(--thin); }
+.number { height: 28px; border: var(--thin); background: var(--yellow); box-shadow: 2px 2px var(--ink); transform: rotate(-6deg); text-align: center; font: 800 13px/24px var(--mono); }
+h3 { font-size: 19px; line-height: 1.2; font-weight: 900; }
+p { margin-top: 7px; font-size: 15px; }
+small { display: block; margin-top: 10px; font: italic 15px/1.4 "Marker Felt", Georgia, serif; color: var(--note); }
+footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; border-top: var(--thin); padding-top: 16px; font-size: 14px; font-weight: 700; }
+</style>

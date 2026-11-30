@@ -1,34 +1,28 @@
+:root {
+  --ink: #221e27;
+  --paper: #fffaf0;
+  --canvas: #f7efdb;
+  --dot: #c9bfa8;
+  --yellow: #ffdb4f;
+  --blue: #b7cffa;
+  --red: #ffa9a4;
+  --mint: #ace4bc;
+  --neutral: #e1d9cb;
+  --white: #fff;
+  --night: #313252;
+  --note: #664042;
+  --focus: #004eae;
+  --line: 3px solid var(--ink);
+  --thin: 2px solid var(--ink);
+  --shadow: 5px 5px 0 var(--ink);
+  --small-shadow: 3px 3px 0 var(--ink);
+  --mono: ui-monospace, monospace;
+  --inset: clamp(18px, 2.5vw, 34px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--canvas) radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 7px 7px;
+}
 * { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  color: #222;
-  background: white;
-  font: 1rem/1.5 system-ui, sans-serif;
-}
-
-#app {
-  max-width: 720px;
-  margin: auto;
-  padding: 1rem;
-}
-
-nav, .choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-nav {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #ccc;
-}
-
-button {
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  font: inherit;
-  cursor: pointer;
-}
-
-button[aria-pressed="true"] { font-weight: bold; }
+body, h1, h2, h3, p, ol, pre { margin: 0; }
+body { line-height: 1.5; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
