@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { onUnmounted, ref } from 'vue'
+import { requestPlan, type PlanResult } from '../api/plan'
+
+defineProps<{ title: string }>()
+const emit = defineEmits<{ start: [request: string]; back: [] }>()
+const labels = {
+  gigachat: 'ответил ГигаЧат',
+  yandexgpt: 'ответил YandexGPT',
+  scenario: 'готовый сценарий (модели недоступны)',
+}
+const request = ref('')
+const loading = ref(false)
+const result = ref<PlanResult>()
+const lifetime = new AbortController()
+onUnmounted(() => lifetime.abort())
+
+async function submit() {
+  const text = request.value.trim()
+  if (!text || loading.value || (result.value && !('status' in result.value && result.value.status === 400))) return
+  loading.value = true
+  result.value = undefined
+  try {
+    result.value = await requestPlan(text, lifetime.signal)
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <section>
+    <div class="strip">Заказ в студию <span aria-hidden="true">▰</span></div>
+    <div class="inside">
+      <h1>{{ title }}</h1>
+      <template v-if="result && 'plan' in result">
+        <div>
+          <p class="badge">{{ labels[result.source] }}</p>
+          <small>Цепочка: ГигаЧат → YandexGPT → готовый сценарий</small>
+        </div>
+        <div>
+          <h2>Шаги</h2>
+          <ol><li v-for="(step, i) in result.plan.steps" :key="i">{{ step }}</li></ol>
+        </div>
+        <div>
+          <h2>Риски</h2>
+          <ul><li v-for="(risk, i) in result.plan.risks" :key="i">{{ risk }}</li></ul>
+        </div>
+        <button class="primary" @click="emit('start', request.trim())">Запустить конвейер</button>
+      </template>
+      <form v-else @submit.prevent="submit">
+        <label for="request">Какой заказ передать Петру?</label>
+        <textarea id="request" v-model="request" rows="4" maxlength="300"
+          :readonly="loading || result?.status === 429" :aria-invalid="result?.status === 400"
+          :aria-describedby="result?.status === 400 ? 'counter field-error' : 'counter'"
+          placeholder="Например: бот, который принимает заявки из Telegram и ставит задачи в YouGile"
+          @input="result = undefined" />
+        <small id="counter">{{ request.length }} / 300</small>
+        <p v-if="result?.status === 400" id="field-error" role="alert">{{ result.error }}</p>
+        <template v-if="result?.status === 429">
+          <p role="alert">{{ result.error }}</p>
+          <button type="button" class="primary" @click="emit('start', '')">Взять готовый заказ</button>
+        </template>
+        <template v-else>
+          <p v-if="loading" class="loading" role="status">Пётр раскладывает заказ на подзадачи…</p>
+          <button class="primary" type="submit" :disabled="loading || !request.trim()">Отправить Петру</button>
+        </template>
+      </form>
+      <button class="back" @click="emit('back')">Назад</button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.inside, form { display: grid; gap: 16px; }
+label { font-weight: 750; }
+textarea { width: 100%; min-height: 8rem; resize: vertical; border: var(--thin); background: var(--white); color: var(--ink); font: inherit; padding: 12px; }
+small { display: block; }
+#counter { margin-top: -12px; text-align: right; font-family: var(--mono); }
+.badge, .loading, [role="alert"] { width: fit-content; border: var(--thin); background: var(--mint); padding: 5px 10px; font-weight: 750; }
+.badge { margin-bottom: 6px; }
+.loading { background: var(--blue); }
+[role="alert"] { background: var(--red); }
+ol, ul { margin: 12px 0 0; padding-left: 1.6em; }
+li + li { margin-top: 6px; }
+.inside button.primary { background: var(--yellow); }
+.inside button:disabled { opacity: .55; box-shadow: none; cursor: default; text-decoration: none; }
+.back { justify-self: start; }
+</style>

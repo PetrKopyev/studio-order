@@ -4,12 +4,26 @@ import { useGame } from './composables/useGame'
 import { advance, buildReport, isFinal, resolveText } from './engine/engine'
 import { order } from './scenario/order'
 import AiWorkflowScreen from './components/AiWorkflowScreen.vue'
+import CustomOrderScreen from './components/CustomOrderScreen.vue'
 import FinalScreen from './components/FinalScreen.vue'
 import SceneScreen from './components/SceneScreen.vue'
 import StackScreen from './components/StackScreen.vue'
 
 const section = ref<'game' | 'workflow' | 'stack'>('game')
 const { state, scene, choose, restart } = useGame(order)
+
+const orderLabel = ref('')
+
+function startPipeline(request: string) {
+  const characters = [...request]
+  orderLabel.value = characters.length > 80 ? characters.slice(0, 79).join('') + '…' : request
+  choose('start')
+}
+
+function replay() {
+  orderLabel.value = ''
+  restart()
+}
 
 function next() {
   state.value = advance(order, state.value)
@@ -30,9 +44,11 @@ function next() {
   <main :key="[section, scene.id, Boolean(state.pending)].join('-')">
     <AiWorkflowScreen v-if="section === 'workflow'" class="panel" />
     <StackScreen v-else-if="section === 'stack'" class="panel" />
+    <CustomOrderScreen v-else-if="scene.stage === 'custom'" class="panel" :title="scene.title"
+      @start="startPipeline" @back="choose('back')" />
     <template v-else>
-      <SceneScreen class="panel" :scene="scene" :body="resolveText(scene.body, state)" :outcome="state.pending?.text"
-        @next="next" @choose="choose" @restart="restart" />
+      <SceneScreen class="panel" :scene="scene" :order-label="orderLabel" :body="resolveText(scene.body, state)" :outcome="state.pending?.text"
+        @next="next" @choose="choose" @restart="replay" />
       <FinalScreen v-if="isFinal(scene)" class="panel" :report="buildReport(order.report, state)" />
     </template>
   </main>

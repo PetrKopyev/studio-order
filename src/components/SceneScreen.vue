@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { Scene, TextBlock } from '../scenario/types'
 
-const props = defineProps<{ scene: Scene; body: TextBlock[]; outcome?: TextBlock[] }>()
+const props = defineProps<{ scene: Scene; orderLabel?: string; body: TextBlock[]; outcome?: TextBlock[] }>()
 defineEmits<{ choose: [choiceId: string]; next: []; restart: [] }>()
 const stages = [
   ['brief', 'Бриф'], ['plan', 'План'], ['code', 'Код'],
@@ -15,6 +15,7 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
   <section :data-scene="scene.id">
     <div class="strip">Заказ в студию <span aria-hidden="true">▰</span></div>
     <div class="inside">
+      <p v-if="orderLabel" class="order-label">Заказ: {{ orderLabel }}</p>
       <h1 v-if="scene.title">{{ step >= 0 ? (step + 1) + '. ' : '' }}{{ scene.title }}</h1>
       <ol v-if="step >= 0" class="pipeline" aria-label="Этапы конвейера">
         <li v-for="([stage, label], i) in stages" :key="stage" :aria-current="i === step ? 'step' : undefined">
@@ -56,6 +57,7 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
 [data-scene="night"] { --accent: var(--night); }
 [data-scene="night"] .strip { color: var(--white); }
 [data-scene="intro"] .script { font-size: clamp(24px, 3vw, 38px); font-weight: 800; line-height: 1.22; letter-spacing: -.035em; }
+.order-label { width: fit-content; padding: 4px 9px; border: var(--thin); background: var(--yellow); font-size: 13px; font-weight: 750; }
 .pipeline { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; padding: 0; margin-top: 24px; }
 .pipeline li { border: var(--thin); background: var(--white); padding: 4px 9px; font-size: 13px; font-weight: 800; }
 .pipeline [aria-current] { background: var(--yellow); transform: rotate(-5deg); box-shadow: 2px 2px var(--ink); }

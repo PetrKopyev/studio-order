@@ -1,0 +1,44 @@
+import { isRecord, scenario, type Plan } from '../../api/_lib/model'
+
+export type PlanResult =
+  | { source: 'gigachat' | 'yandexgpt' | 'scenario'; plan: Plan }
+  | { status: 400 | 429; error: string }
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0 &&
+    value.every(item => typeof item === 'string' && item.trim().length > 0)
+}
+
+export async function requestPlan(request: string, signal?: AbortSignal): Promise<PlanResult> {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  const timeout = setTimeout(abort, 25_000)
+  const fallback = { source: 'scenario', plan: scenario } as const
+  try {
+    const response = await fetch('/api/plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request }),
+      signal: controller.signal,
+    })
+    const data: unknown = await response.json().catch(() => null)
+    if (response.status === 400 || response.status === 429) {
+      const error = isRecord(data) && typeof data.error === 'string' ? data.error :
+        response.status === 400 ? 'Проверьте описание заказа.' : 'Слишком много запросов.'
+      return { status: response.status, error }
+    }
+    if (response.ok && isRecord(data) && isRecord(data.plan) &&
+      (data.source === 'gigachat' || data.source === 'yandexgpt' || data.source === 'scenario') &&
+      isTextList(data.plan.steps) && isTextList(data.plan.risks)) {
+      return { source: data.source, plan: { steps: data.plan.steps, risks: data.plan.risks } }
+    }
+    return fallback
+  } catch {
+    return fallback
+  } finally {
+    clearTimeout(timeout)
+    signal?.removeEventListener('abort', abort)
+  }
+}

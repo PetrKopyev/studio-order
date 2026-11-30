@@ -1,0 +1,2 @@
+# Перепроверка исправлений (коммит HEAD, файлы: api/plan.ts, api/_lib/rate-limit.ts, api/_lib/plan.test.ts, tsconfig.api.json, package.json, vercel.json, .gitignore)
+Смотри `git show HEAD -- <файлы>` только по этим файлам. Проверь: лимит по IP берётся из x-real-ip (выставляет Vercel) и не обходится подменой x-forwarded-for; проверка типов api/ входит в build; .env.example не игнорируется, а .env.local игнорируется; vercel.json корректен.

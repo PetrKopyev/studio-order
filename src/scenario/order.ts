@@ -28,9 +28,12 @@ export const order: Scenario = {
     custom: {
       id: "custom",
       stage: "custom",
-      title: "скоро",
+      title: "Описать свой заказ",
       body: [],
-      choices: [ { id: "back", label: "Назад", next: "order" } ],
+      choices: [
+        { id: "back", label: "Назад", next: "order" },
+        { id: "start", label: "Запустить конвейер", next: "brief" },
+      ],
     },
     brief: {
       id: "brief",
