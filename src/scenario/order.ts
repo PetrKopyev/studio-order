@@ -38,14 +38,18 @@ export const order: Scenario = {
       body: [],
       choices: [
         { id: "back", label: "Назад", next: "order" },
-        { id: "start", label: "Запустить конвейер", next: "brief" },
+        { id: "start", label: "Запустить конвейер", next: "brief", effects: { flags: [ "custom" ] } },
       ],
     },
     brief: {
       id: "brief",
       stage: "brief",
       title: "Бриф",
-      body: [ { text: "Ты передаёшь заказ Петру. Он отвечает:" }, { kind: "speaker", text: "„Беру. Можно я сначала задам клиенту три вопроса?“" } ],
+      body: [
+        { kind: "aside", text: "Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.", ifFlag: "custom" },
+        { text: "Ты передаёшь заказ Петру. Он отвечает:" },
+        { kind: "speaker", text: "„Беру. Можно я сначала задам клиенту три вопроса?“" },
+      ],
       choices: [
         {
           id: "skip",
@@ -65,7 +69,7 @@ export const order: Scenario = {
             { text: "Клиент:" },
             { kind: "client", text: "«Битрикс24. Ой, про недоступность не думали.»" },
           ],
-          effects: { flags: [ "brief" ], quality: 1 },
+          effects: { flags: [ "brief", "queue" ], quality: 1 },
         },
       ],
     },
@@ -88,9 +92,14 @@ export const order: Scenario = {
           outcome: [
             {
               text: "Вебхук с сайта → запись в Битрикс24 → сообщение в Telegram → очередь на случай сбоя. Две подзадачи агенты делают параллельно.",
+              ifFlag: "brief",
+            },
+            {
+              text: "Вебхук с сайта → запись в amoCRM → сообщение в Telegram → очередь на случай сбоя. Две подзадачи агенты делают параллельно.",
+              ifNotFlag: "brief",
             },
           ],
-          effects: { quality: 1 },
+          effects: { flags: [ "queue" ], quality: 1 },
         },
       ],
     },
@@ -172,9 +181,9 @@ export const order: Scenario = {
         { text: "Суббота, 03:12. Битрикс24 не отвечает." },
         {
           text: "Заявки ждут в очереди и уйдут, когда CRM оживёт. Петру пришёл алерт в Telegram. Клиент спит.",
-          ifFlag: "brief",
+          ifFlag: "queue",
         },
-        { text: "Заявки пропадают. Узнали утром, от клиента.", ifNotFlag: "brief" },
+        { text: "Заявки пропадают. Узнали утром, от клиента.", ifNotFlag: "queue" },
         {
           kind: "aside",
           text: "У Петра так было 02.11: хостер упал целиком, вместе с копиями. К 04.11 прод работал на новом сервере, из копии, которая лежала в другом месте.",
@@ -222,7 +231,7 @@ export const order: Scenario = {
     {
       title: "Довожу до прода, а не до демки.",
       confirmation: "Притяжение (prityazh.ru) работает в проде; авария хостера 02.11 → прод снова работает 04.11.",
-      evidence: [ { sceneId: "deploy", choiceId: "rollback", label: "выкладка с копией и откатом" }, { sceneId: "night", label: "ночная сцена" } ],
+      evidence: [ { sceneId: "deploy", choiceId: "rollback", label: "выкладка с копией и откатом" } ],
     },
     {
       title: "ИИ-код не уходит без проверки.",

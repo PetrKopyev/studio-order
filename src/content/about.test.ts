@@ -6,9 +6,50 @@ import { nbsp } from '../utils/typography'
 import { metricRows, stackItems, workflowCards } from './about'
 
 describe('Экраны о проекте', () => {
-  it('содержат семь карточек процесса и семь пунктов стека', () => {
+  it('содержат семь карточек процесса и восемь пунктов стека', () => {
     expect(workflowCards).toHaveLength(7)
-    expect(stackItems).toHaveLength(7)
+    expect(stackItems).toHaveLength(8)
+  })
+
+  it('содержит согласованные тексты об инструментах, проверке и ошибках сюжета', () => {
+    const tools = workflowCards.find(card => card.title === 'Инструменты.')
+    expect(tools).toMatchObject({
+      kind: 'paragraph',
+      body: [
+        { text: 'Среда — терминал macOS. Claude Code ведёт; Codex CLI и Kimi CLI запускаются из скриптов ', code: false },
+        { text: '.tasks/run-*.sh', code: true },
+        { text: ' без интерактива. MCP и коннекторы не использовались: браузер — скрипты Playwright, облако — Yandex Cloud CLI (на первом этапе Vercel CLI). Плагины и скиллы: плагин Vercel для Claude Code — подсказки по CLI; память Claude о проектах Петра — из неё факты для сценария.', code: false },
+      ],
+    })
+
+    const review = workflowCards.find(card => card.title === 'Как проверял.')
+    expect(review).toMatchObject({
+      kind: 'paragraph',
+      body: [{ text: 'На каждое задание Claude читает diff и сам прогоняет тесты, потом проходит интерфейс в браузере и проверяет ответы функции на проде. Kimi перепроверял код почти всех заданий (кроме макетов и замены цифр). В конце — ревью двумя волнами: 20 агентов (Codex gpt-6.1-sol и Kimi) по 10 областям и 3 агента Codex astra на перепроверку их находок.', code: false }],
+    })
+
+    const mistakes = workflowCards.find(card => card.title === 'Где ИИ ошибся и что переписано')
+    expect(mistakes?.kind).toBe('list')
+    if (mistakes?.kind === 'list') {
+      expect(mistakes.items.at(-1)).toEqual([{
+        text: 'Сюжет: план обещал очередь, а ночью заявки пропадали; после пропуска брифа план уже называл Битрикс24 → тексты согласованы (нашли 20 ревьюеров первой волны, подтвердила вторая).',
+        code: false,
+      }])
+    }
+  })
+
+  it('содержит согласованные пункты стека', () => {
+    expect(stackItems).toContainEqual({
+      title: 'AI-разработка',
+      reason: 'Claude Code (Opus 5.5) ведёт, Codex (gpt-6.2-astra) пишет код, Kimi (k3.1-pro) перепроверяет; на финальном ревью — ещё Codex gpt-6.1-sol. Всё через CLI в терминале: задание — файл, результат — diff и тесты.',
+    })
+    expect(stackItems).toContainEqual({
+      title: 'Чего нет и почему',
+      reason: 'Нет базы данных приложения, авторизации и UI-кита: масштаб — одна страница; Redis хранит только счётчики лимита. Комикс-стиль — свой CSS, ≈9 КБ.',
+    })
+    expect(stackItems.find(item => item.title === 'Яндекс Облако')?.reason).toContain(
+      'Сначала был Vercel, но *.vercel.app не открылся с телефона без VPN — переехали.',
+    )
   })
 
   it('показывает время шести этапов и расход токенов трёх моделей', () => {

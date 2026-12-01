@@ -67,6 +67,37 @@ describe('сценарий заказа', () => {
     expect(body[2]?.text).toContain('У Петра так было 02.11')
   })
 
+  it.each([
+    { route: ['skip', 'split'], expected: 'Заявки ждут в очереди' },
+    { route: ['skip', 'single'], expected: 'Заявки пропадают' },
+    { route: ['ask', 'single'], expected: 'Заявки ждут в очереди' },
+  ])('показывает ночной текст про очередь по маршруту $route', ({ route, expected }) => {
+    const night = play(...route, 'server', 'review', 'now')
+    const text = resolveText(order.scenes.night!.body, night).map(block => block.text).join(' ')
+    expect(text).toContain(expected)
+  })
+
+  it.each([
+    { brief: 'skip', present: 'amoCRM', absent: 'Битрикс24' },
+    { brief: 'ask', present: 'Битрикс24', absent: 'amoCRM' },
+  ])('показывает CRM в плане после решения $brief', ({ brief, present, absent }) => {
+    const plan = choose(order, play(brief), 'split')
+    const text = plan.pending?.text.map(block => block.text).join(' ')
+    expect(text).toContain(present)
+    expect(text).not.toContain(absent)
+  })
+
+  it('поясняет общий сценарий только для своего заказа', () => {
+    const opened = choose(order, initState(order), 'open')
+    const custom = choose(order, choose(order, opened, 'custom'), 'start')
+    expect(custom.flags).toContain('custom')
+    expect(resolveText(order.scenes.brief!.body, custom)[0]).toMatchObject({
+      kind: 'aside',
+      text: 'Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.',
+    })
+    expect(resolveText(order.scenes.brief!.body, play())[0]).not.toMatchObject({ kind: 'aside' })
+  })
+
   it('возвращает из своего заказа к сообщению клиента', () => {
     const opened = choose(order, initState(order), 'open')
     const custom = choose(order, opened, 'custom')
@@ -87,12 +118,12 @@ describe('сценарий заказа', () => {
   it('связывает отчёт с пройденной ночью и выбранными ответами', () => {
     const good = advance(order, play('ask', 'split', 'server', 'review', 'rollback'))
     expect(buildReport(order.report, good).map(reason => reason.decisions)).toEqual([
-      ['выкладка с копией и откатом', 'ночная сцена'],
+      ['выкладка с копией и откатом'],
       ['ключ на сервер', 'ревью'],
       ['вопросы на брифе', 'план с очередью'],
     ])
     const fire = advance(order, play('skip', 'single', 'leave', 'skip', 'now'))
-    expect(buildReport(order.report, fire).map(reason => reason.decisions)).toEqual([['ночная сцена'], [], []])
+    expect(buildReport(order.report, fire).map(reason => reason.decisions)).toEqual([[], [], []])
   })
 })
 
