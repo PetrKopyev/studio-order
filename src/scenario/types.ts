@@ -9,7 +9,6 @@ export interface Effects {
   flags?: string[]
   removeFlags?: string[]
   quality?: number
-  speed?: number
 }
 
 export interface Scene {
@@ -52,7 +51,6 @@ export interface GameState {
   sceneId: string
   flags: string[]
   quality: number
-  speed: number
   history: { sceneId: string; choiceId?: string }[]
   pending?: { text: TextBlock[]; next: string }
 }

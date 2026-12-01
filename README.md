@@ -1,5 +1,29 @@
-# Vue 3 + TypeScript + Vite
+# Заказ в студию
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Тестовое задание для MOX — интерактивная история о том, как заказ клиента проходит через разработку. [Открыть демо](https://d5du9k4dn801qhuiuj12.uvah0e6r.apigw.yandexcloud.net)
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+## Как устроено
+
+- Страница на Vue отправляет свой заказ через API Gateway в функцию Yandex Cloud.
+- Функция проверяет лимиты в Redis — 5 запросов в час на IP и 300 в сутки на всех.
+- Функция запрашивает план у YandexGPT. При недоступности модели или Redis и при исчерпании дневного бюджета пользователь получает готовый сценарий.
+- Над планом виден источник — «ответил YandexGPT» или «готовый сценарий».
+
+## Локальный запуск
+
+```sh
+npm i
+npm run dev
+```
+
+Команда `npm test` запускает тесты. Локальный Vite обслуживает страницу. Без облачного API свой заказ получает готовый сценарий.
+
+## Выкладка
+
+Для выкладки нужны Node.js с npm, настроенный CLI `yc`, `zip` и `envsubst`. Заполните `deploy/.env.deploy` по образцу `deploy/.env.deploy.example`. Укажите каталог (`YC_FOLDER_ID`), бакет (`BUCKET`), имена существующих функции и шлюза (`FUNCTION_NAME`, `GATEWAY_NAME`) и ID секрета Lockbox (`LOCKBOX_SECRET_ID`).
+
+Шлюзу нужен сервисный аккаунт `GATEWAY_SA_ID` с правами чтения бакета и вызова функции. Аккаунту функции `FUNCTION_SA_ID` нужен доступ к секрету Lockbox. В секрете хранятся `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `KV_REST_API_URL` и `KV_REST_API_TOKEN`.
+
+Запустите `deploy/deploy.sh` из корня проекта. Скрипт собирает релиз, создаёт версию функции, обновляет шлюз и загружает статику. Последним публикуется `index.html`.
+
+[Журнал работы с ИИ](AI_WORKLOG.md) · [Задания агентам](.tasks/)

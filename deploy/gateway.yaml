@@ -11,7 +11,7 @@ paths:
       x-yc-apigateway-integration:
         type: cloud_functions
         function_id: '${FUNCTION_ID}'
-        service_account_id: '${SA_ID}'
+        service_account_id: '${GATEWAY_SA_ID}'
         payload_format_version: '1.0'
   /:
     get:
@@ -22,7 +22,7 @@ paths:
         type: object_storage
         bucket: '${BUCKET}'
         object: index.html
-        service_account_id: '${SA_ID}'
+        service_account_id: '${GATEWAY_SA_ID}'
   /{file+}:
     get:
       parameters:
@@ -33,10 +33,9 @@ paths:
             type: string
       responses:
         default:
-          description: Статический файл или главная страница
+          description: Статический файл
       x-yc-apigateway-integration:
         type: object_storage
         bucket: '${BUCKET}'
         object: '{file}'
-        error_object: index.html
-        service_account_id: '${SA_ID}'
+        service_account_id: '${GATEWAY_SA_ID}'

@@ -7,7 +7,9 @@ export async function yandexgpt(order: string, signal: AbortSignal): Promise<Mod
 
   const response = await fetch('https://llm.api.cloud.yandex.net/foundationModels/v1/completion', {
     method: 'POST',
-    headers: { Authorization: `Api-Key ${key}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Api-Key ${key}`, 'Content-Type': 'application/json', 'x-data-logging-enabled': 'false',
+    },
     body: JSON.stringify({
       modelUri: `gpt://${folder}/yandexgpt-lite/latest`,
       completionOptions: { stream: false, temperature: TEMPERATURE, maxTokens: String(MAX_TOKENS) },

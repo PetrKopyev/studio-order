@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import { nbsp } from '../utils/typography'
-import { onUnmounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { requestPlan, type PlanResult } from '../api/plan'
 
 defineProps<{ title: string }>()
 const emit = defineEmits<{ start: [request: string]; back: [] }>()
 const labels = {
   yandexgpt: 'ответил YandexGPT',
-  scenario: 'готовый сценарий (модели недоступны)',
+  scenario: 'готовый сценарий',
 }
-const request = ref('')
+const request = defineModel<string>('request', { required: true })
+const result = defineModel<PlanResult>('result')
 const loading = ref(false)
-const result = ref<PlanResult>()
+const planHeading = ref<HTMLHeadingElement>()
 const lifetime = new AbortController()
-onUnmounted(() => lifetime.abort())
+onBeforeUnmount(() => lifetime.abort())
+
+function updateRequest(event: Event) {
+  const field = event.target as HTMLTextAreaElement
+  const characters = [...field.value]
+  if (characters.length > 300) field.value = characters.slice(0, 300).join('')
+  request.value = field.value
+  result.value = undefined
+}
 
 async function submit() {
   const text = request.value.trim()
@@ -21,7 +30,13 @@ async function submit() {
   loading.value = true
   result.value = undefined
   try {
-    result.value = await requestPlan(text, lifetime.signal)
+    const reply = await requestPlan(text, lifetime.signal)
+    if (lifetime.signal.aborted) return
+    result.value = reply
+    if ('plan' in reply) {
+      await nextTick()
+      planHeading.value?.focus()
+    }
   } finally {
     loading.value = false
   }
@@ -32,14 +47,14 @@ async function submit() {
   <section>
     <div class="strip">{{ nbsp('Заказ в студию') }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
-      <h1>{{ nbsp(title) }}</h1>
+      <h1 tabindex="-1">{{ nbsp(title) }}</h1>
       <template v-if="result && 'plan' in result">
         <div>
           <p class="badge">{{ nbsp(labels[result.source]) }}</p>
           <small>Цепочка: YandexGPT → готовый сценарий</small>
         </div>
         <div>
-          <h2>Шаги</h2>
+          <h2 ref="planHeading" tabindex="-1">Шаги</h2>
           <ol><li v-for="(step, i) in result.plan.steps" :key="i">{{ nbsp(step) }}</li></ol>
         </div>
         <div>
@@ -50,12 +65,12 @@ async function submit() {
       </template>
       <form v-else @submit.prevent="submit">
         <label for="request">Какой заказ передать Петру?</label>
-        <textarea id="request" v-model="request" rows="4" maxlength="300"
+        <textarea id="request" :value="request" rows="4"
           :readonly="loading || result?.status === 429" :aria-invalid="result?.status === 400"
           :aria-describedby="result?.status === 400 ? 'counter field-error' : 'counter'"
           :placeholder="nbsp('Например: бот, который принимает заявки из Telegram и ставит задачи в YouGile')"
-          @input="result = undefined" />
-        <small id="counter">{{ request.length }} / 300</small>
+          @input="updateRequest" />
+        <small id="counter">{{ [...request].length }} / 300</small>
         <p v-if="result?.status === 400" id="field-error" role="alert">{{ nbsp(result.error) }}</p>
         <template v-if="result?.status === 429">
           <p role="alert">{{ nbsp(result.error) }}</p>

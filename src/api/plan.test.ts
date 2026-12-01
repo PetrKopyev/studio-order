@@ -7,8 +7,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const plan = { steps: ['Бриф', 'Разработка', 'Ревью'], risks: ['Сбой', '🚀'.repeat(120)] }
+
 it.each(['yandexgpt', 'scenario'])('читает план от %s', async source => {
-  const plan = { steps: ['<script>'], risks: ['Сбой'] }
   const fetch = vi.fn().mockResolvedValue(Response.json({ source, plan }))
   vi.stubGlobal('fetch', fetch)
   expect(await requestPlan('Бот')).toEqual({ source, plan })
@@ -16,6 +17,19 @@ it.each(['yandexgpt', 'scenario'])('читает план от %s', async source
     method: 'POST', body: JSON.stringify({ request: 'Бот' }),
     headers: { 'Content-Type': 'application/json' },
   }))
+})
+
+it.each([
+  { ...plan, steps: ['Бриф'] },
+  { ...plan, steps: Array(6).fill('Шаг') },
+  { ...plan, risks: ['Сбой'] },
+  { ...plan, risks: Array(4).fill('Сбой') },
+  { ...plan, risks: ['Сбой', '  '] },
+  { ...plan, risks: ['Сбой', 42] },
+  { ...plan, risks: ['Сбой', '🚀'.repeat(121)] },
+])('подставляет сценарий при нарушении контракта плана', async invalid => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ source: 'yandexgpt', plan: invalid })))
+  expect(await requestPlan('Бот')).toEqual({ source: 'scenario', plan: scenario })
 })
 
 it.each([400, 429])('сохраняет сообщение сервера при %i', async status => {

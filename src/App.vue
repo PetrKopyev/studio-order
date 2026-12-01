@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import type { PlanResult } from './api/plan'
 import { useGame } from './composables/useGame'
 import { advance, buildReport, isFinal, resolveText } from './engine/engine'
 import { order } from './scenario/order'
@@ -13,6 +14,20 @@ const section = ref<'game' | 'workflow' | 'stack'>('game')
 const { state, scene, choose, restart } = useGame(order)
 
 const orderLabel = ref('')
+const draft = ref('')
+const planResult = ref<PlanResult>()
+const main = ref<HTMLElement>()
+
+watch([section, scene, () => state.value.pending], () => {
+  if (section.value === 'game') main.value?.querySelector('h1')?.focus()
+}, { flush: 'post' })
+
+watch(scene, (_, previous) => {
+  if (previous.stage === 'custom') {
+    draft.value = ''
+    planResult.value = undefined
+  }
+})
 
 function startPipeline(request: string) {
   const characters = [...request]
@@ -41,13 +56,14 @@ function next() {
       </nav>
     </div>
   </header>
-  <main :key="[section, scene.id, Boolean(state.pending)].join('-')">
+  <main ref="main">
     <AiWorkflowScreen v-if="section === 'workflow'" class="panel" />
     <StackScreen v-else-if="section === 'stack'" class="panel" />
     <CustomOrderScreen v-else-if="scene.stage === 'custom'" class="panel" :title="scene.title"
+      v-model:request="draft" v-model:result="planResult"
       @start="startPipeline" @back="choose('back')" />
     <template v-else>
-      <SceneScreen class="panel" :scene="scene" :order-label="orderLabel" :body="resolveText(scene.body, state)" :outcome="state.pending?.text"
+      <SceneScreen :key="scene.id" class="panel" :scene="scene" :order-label="orderLabel" :body="resolveText(scene.body, state)" :outcome="state.pending?.text"
         @next="next" @choose="choose" @restart="replay" />
       <FinalScreen v-if="isFinal(scene)" class="panel" :report="buildReport(order.report, state)" />
     </template>

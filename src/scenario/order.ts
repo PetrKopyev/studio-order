@@ -84,7 +84,7 @@ export const order: Scenario = {
               text: "Вебхук с сайта → запись в Битрикс24 → сообщение в Telegram → очередь на случай сбоя. Две подзадачи агенты делают параллельно.",
             },
           ],
-          effects: { quality: 1, speed: 1 },
+          effects: { quality: 1 },
         },
       ],
     },
@@ -111,7 +111,6 @@ export const order: Scenario = {
           effects: { quality: 1 },
         },
       ],
-      onEnter: { ifFlag: "no_brief", effects: { speed: -1 } },
     },
     review: {
       id: "review",
@@ -150,7 +149,6 @@ export const order: Scenario = {
           label: "Выкатить прямо сейчас",
           next: "night",
           outcome: [ { text: "Смело." } ],
-          effects: { flags: [ "friday" ] },
         },
         {
           id: "rollback",
@@ -183,7 +181,10 @@ export const order: Scenario = {
       id: "fire",
       stage: "final",
       title: "Пятничный пожар",
-      body: [ { text: "Суббота. Дубли сделок, ключ от CRM в коде страницы, клиент в чате капслоком." } ],
+      body: [
+        { text: "Суббота. Дубли сделок, ключ от CRM в коде страницы, клиент в чате капслоком.", ifFlag: "leak" },
+        { text: "Суббота. Дубли сделок — ревью нашло бы их за минуту. Клиент в чате капслоком.", ifNotFlag: "leak" },
+      ],
       choices: [],
     },
     contract: {

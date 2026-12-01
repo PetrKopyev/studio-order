@@ -49,7 +49,7 @@ describe('POST /api/plan', () => {
     expect(res.body).toEqual({ source: 'yandexgpt', plan })
     const [url, config] = mockFetch.mock.calls[1]!
     expect(url).toBe(yandex)
-    expect(config?.headers).toMatchObject({ Authorization: 'Api-Key test' })
+    expect(config?.headers).toMatchObject({ Authorization: 'Api-Key test', 'x-data-logging-enabled': 'false' })
     expect(JSON.parse(String(config?.body))).toEqual({
       modelUri: 'gpt://folder/yandexgpt-lite/latest',
       completionOptions: { stream: false, temperature: 0.2, maxTokens: '400' },
@@ -109,29 +109,47 @@ describe('POST /api/plan', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('private detail')
   })
 
-  it.each(['192.0.2.1', undefined])('ограничивает шестой запрос для IP %s', async clientIp => {
-    const counts = new Map<string, number>()
+  it.each([undefined, '', '   '])('возвращает сценарий без обращения к Redis для IP %j', async clientIp => {
+    const res = await handlePlan('POST', { request: order }, clientIp)
+    expect(res).toEqual({ status: 200, body: { source: 'scenario', plan: scenario } })
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('учитывает IP только при доступном бюджете и не создаёт ключи после исчерпания', async () => {
+    const counts = new Map<string, number>([['{plan}:daily', 294]])
     mockFetch.mockImplementation(async (url, options) => {
       if (url === yandex) return Response.json({ result: { alternatives: [{ message: { text: JSON.stringify(plan) } }] } })
-      const key: string = JSON.parse(String(options?.body))[3]
-      const count = (counts.get(key) ?? 0) + 1
-      counts.set(key, count)
-      return Response.json({ result: [count, count] })
+      const [command, script, keyCount, ipKey, dayKey, ipLimit, dayLimit] = JSON.parse(String(options?.body))
+      expect([command, keyCount, ipLimit, dayLimit]).toEqual(['EVAL', 2, 5, 300])
+      expect(script).toMatch(/GET', KEYS\[2\][\s\S]*return \{0, spent\}[\s\S]*INCR', KEYS\[1\][\s\S]*return \{ip, 0\}[\s\S]*INCR', KEYS\[2\]/)
+      const day = counts.get(dayKey) ?? 0
+      if (day >= dayLimit) return Response.json({ result: [0, day] })
+      const ip = (counts.get(ipKey) ?? 0) + 1
+      counts.set(ipKey, ip)
+      if (ip > ipLimit) return Response.json({ result: [ip, 0] })
+      counts.set(dayKey, day + 1)
+      return Response.json({ result: [ip, day + 1] })
     })
 
     for (let i = 1; i <= 6; i++) {
-      const res = await handlePlan('POST', { request: order }, clientIp)
+      const res = await submit()
       expect(res.status).toBe(i <= 5 ? 200 : 429)
     }
     expect(mockFetch.mock.calls.filter(([url]) => url === yandex)).toHaveLength(5)
 
     const other = await handlePlan('POST', { request: order }, '192.0.2.2')
-    expect(other.status).toBe(200)
+    expect(other.body).toEqual({ source: 'yandexgpt', plan })
+    expect(counts.get('{plan}:daily')).toBe(300)
+    const exhausted = new Map(counts)
+    for (const ip of ['192.0.2.1', '192.0.2.3', '192.0.2.4']) {
+      expect((await handlePlan('POST', { request: order }, ip)).body).toEqual({ source: 'scenario', plan: scenario })
+    }
+    expect(counts).toEqual(exhausted)
   })
 
   it.each(['daily', 'network', 'http', 'invalid', 'unconfigured'])('возвращает сценарий без моделей при %s', async reason => {
     switch (reason) {
-      case 'daily': reserve(1, 301); break
+      case 'daily': reserve(0, 300); break
       case 'network': mockFetch.mockRejectedValueOnce(new Error('offline')); break
       case 'http': mockFetch.mockResolvedValueOnce(new Response(null, { status: 503 })); break
       case 'invalid': mockFetch.mockResolvedValueOnce(Response.json({ error: 'ERR' })); break

@@ -4,9 +4,9 @@ export type PlanResult =
   | { source: 'yandexgpt' | 'scenario'; plan: Plan }
   | { status: 400 | 429; error: string }
 
-function isTextList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length > 0 &&
-    value.every(item => typeof item === 'string' && item.trim().length > 0)
+function isTextList(value: unknown, min: number, max: number): value is string[] {
+  return Array.isArray(value) && value.length >= min && value.length <= max &&
+    value.every(item => typeof item === 'string' && item.trim().length > 0 && [...item].length <= 120)
 }
 
 export async function requestPlan(request: string, signal?: AbortSignal): Promise<PlanResult> {
@@ -31,7 +31,7 @@ export async function requestPlan(request: string, signal?: AbortSignal): Promis
     }
     if (response.ok && isRecord(data) && isRecord(data.plan) &&
       (data.source === 'yandexgpt' || data.source === 'scenario') &&
-      isTextList(data.plan.steps) && isTextList(data.plan.risks)) {
+      isTextList(data.plan.steps, 3, 5) && isTextList(data.plan.risks, 2, 3)) {
       return { source: data.source, plan: { steps: data.plan.steps, risks: data.plan.risks } }
     }
     return fallback

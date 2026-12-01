@@ -17,7 +17,8 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
     <div class="strip">{{ nbsp('Заказ в студию') }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
       <p v-if="orderLabel" class="order-label">Заказ: {{ nbsp(orderLabel) }}</p>
-      <h1 v-if="scene.title">{{ step >= 0 ? (step + 1) + '. ' : '' }}{{ nbsp(scene.title) }}</h1>
+      <h1 v-if="scene.stage === 'intro'" class="visually-hidden" tabindex="-1">Заказ в студию</h1>
+      <h1 v-else tabindex="-1">{{ step >= 0 ? (step + 1) + '. ' : '' }}{{ nbsp(scene.title) }}</h1>
       <ol v-if="step >= 0" class="pipeline" aria-label="Этапы конвейера">
         <li v-for="([stage, label], i) in stages" :key="stage" :aria-current="i === step ? 'step' : undefined">
           <span v-if="i < step" aria-label="Пройдено">✓ </span>{{ label }}
@@ -64,6 +65,8 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
 .pipeline [aria-current] { background: var(--yellow); transform: rotate(-5deg); box-shadow: 2px 2px var(--ink); }
 .script { display: grid; gap: 12px; }
 .inside > * + * { margin-top: 24px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.visually-hidden + .script { margin-top: 0; }
 pre { padding: 15px; background: var(--ink); color: var(--yellow); white-space: pre-wrap; font: 650 clamp(14px, 1.5vw, 19px)/1.4 var(--mono); }
 .dialogue { display: flex; align-items: center; gap: 18px; padding: 16px 20px; background: repeating-conic-gradient(from 25deg at 19% 70%, #a8c8fb 0deg 12deg, #c0d8ff 12deg 24deg); border: var(--line); }
 .bubble { position: relative; padding: 10px 14px; border: var(--thin); border-radius: 18px; background: var(--white); font-weight: 650; }

@@ -24,6 +24,17 @@ describe('сценарий заказа', () => {
     expect(advance(order, night)).toMatchObject({ sceneId: ending, quality })
   })
 
+  it.each([
+    { choice: 'server', present: 'ревью нашло бы', absent: 'ключ от CRM' },
+    { choice: 'leave', present: 'ключ от CRM', absent: 'ревью нашло бы' },
+  ])('учитывает выбор $choice в финале при пропуске ревью', ({ choice, present, absent }) => {
+    const final = advance(order, play('ask', 'split', choice, 'skip', 'now'))
+    expect(final.sceneId).toBe('fire')
+    const text = resolveText(order.scenes.fire!.body, final).map(block => block.text).join(' ')
+    expect(text).toContain(present)
+    expect(text).not.toContain(absent)
+  })
+
   it.each(['leave', 'server'])('показывает итог ревью после выбора %s', id => {
     const before = play('ask', 'split', id)
     const snapshot = structuredClone(before)
@@ -42,7 +53,6 @@ describe('сценарий заказа', () => {
     const lines = resolveText(order.scenes.code!.body, code)
     expect(lines.some(({ text }) => text.includes('у нас Битрикс'))).toBe(id === 'skip')
     expect(lines.filter(block => block.kind === 'code')).toEqual([{ kind: 'code', text: 'const BITRIX_TOKEN = "…"' }])
-    expect(code.speed).toBe(id === 'skip' ? -1 : 0)
     const night = play(id, 'single', 'server', 'review', 'now')
     const body = resolveText(order.scenes.night!.body, night)
     expect(body).toHaveLength(3)

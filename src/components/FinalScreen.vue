@@ -23,9 +23,11 @@ defineProps<{ report: ReturnType<typeof buildReport> }>()
       </ol>
       <footer>
         <h3>{{ nbsp(reportLabels.contacts) }}</h3>
-        <a v-for="contact in contacts" :key="contact.url" :href="contact.url" target="_blank" rel="noopener">
-          {{ nbsp(contact.label) }}
-        </a>
+        <div class="contact-links">
+          <a v-for="contact in contacts" :key="contact.url" :href="contact.url" target="_blank" rel="noopener">
+            {{ nbsp(contact.label) }}
+          </a>
+        </div>
       </footer>
     </div>
   </section>
@@ -40,4 +42,10 @@ h3 { font-size: 19px; line-height: 1.2; font-weight: 900; }
 p { margin-top: 7px; font-size: 15px; }
 small { display: block; margin-top: 10px; font: italic 15px/1.4 "Marker Felt", Georgia, serif; color: var(--note); }
 footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; border-top: var(--thin); padding-top: 16px; font-size: 14px; font-weight: 700; }
+.contact-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.contact-links a { color: var(--ink); text-decoration: underline; }
+.contact-links a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 480px) {
+  footer { flex-direction: column; gap: 6px; }
+}
 </style>

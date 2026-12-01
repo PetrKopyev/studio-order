@@ -1,7 +1,7 @@
 import type { Effects, FinalRule, GameState, ReportReason, Scenario, Scene, TextBlock } from '../scenario/types'
 
 export function initState(scenario: Scenario): GameState {
-  return { sceneId: scenario.start, flags: [], quality: 0, speed: 0, history: [] }
+  return { sceneId: scenario.start, flags: [], quality: 0, history: [] }
 }
 
 export function isFinal(scene: Scene): boolean {
@@ -31,7 +31,6 @@ function applyEffects(state: GameState, effects?: Effects): GameState {
   return {
     ...state, flags: [...flags],
     quality: state.quality + (effects.quality ?? 0),
-    speed: state.speed + (effects.speed ?? 0),
   }
 }
 
