@@ -1,0 +1,42 @@
+openapi: 3.0.0
+info:
+  title: Mox Studio
+  version: 1.0.0
+paths:
+  /api/plan:
+    x-yc-apigateway-any-method:
+      responses:
+        default:
+          description: Ответ обработчика плана
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: '${FUNCTION_ID}'
+        service_account_id: '${SA_ID}'
+        payload_format_version: '1.0'
+  /:
+    get:
+      responses:
+        '200':
+          description: Главная страница
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: '${BUCKET}'
+        object: index.html
+        service_account_id: '${SA_ID}'
+  /{file+}:
+    get:
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        default:
+          description: Статический файл или главная страница
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: '${BUCKET}'
+        object: '{file}'
+        error_object: index.html
+        service_account_id: '${SA_ID}'

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.api.json && vue-tsc -b && vite build",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:function": "rm -rf build/function && tsc --ignoreConfig --module NodeNext --target ES2023 --types node --strict --skipLibCheck --noEmitOnError --rootDir api --outDir build/function api/index.ts api/plan.ts && echo '{\"type\":\"module\"}' > build/function/package.json"
   },
   "dependencies": {
     "vue": "^3.5.46"
