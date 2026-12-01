@@ -19,7 +19,7 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
       <p v-if="orderLabel" class="order-label">Заказ: {{ nbsp(orderLabel) }}</p>
       <h1 v-if="scene.stage === 'intro'" class="visually-hidden" tabindex="-1">Заказ в студию</h1>
       <h1 v-else tabindex="-1">{{ step >= 0 ? (step + 1) + '. ' : '' }}{{ nbsp(scene.title) }}</h1>
-      <ol v-if="step >= 0" class="pipeline" aria-label="Этапы конвейера">
+      <ol v-if="step >= 0" class="pipeline" role="list" aria-label="Этапы конвейера">
         <li v-for="([stage, label], i) in stages" :key="stage" :aria-current="i === step ? 'step' : undefined">
           <span v-if="i < step" aria-label="Пройдено">✓ </span>{{ label }}
         </li>

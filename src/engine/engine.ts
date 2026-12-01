@@ -38,9 +38,7 @@ function enter(scenario: Scenario, state: GameState, next: string): GameState {
   const scene = scenario.scenes[next]
   if (!scene) throw new Error(`Неизвестная сцена: ${next}`)
   const sceneId = isFinal(scene) && scenario.finals ? pickFinal(state, scenario.finals) : next
-  const result = { ...state, sceneId }
-  const effect = scene.onEnter
-  return effect && state.flags.includes(effect.ifFlag) ? applyEffects(result, effect.effects) : result
+  return { ...state, sceneId }
 }
 
 export function choose(scenario: Scenario, state: GameState, choiceId: string): GameState {

@@ -19,7 +19,7 @@ const planResult = ref<PlanResult>()
 const main = ref<HTMLElement>()
 
 watch([section, scene, () => state.value.pending], () => {
-  if (section.value === 'game') main.value?.querySelector('h1')?.focus()
+  main.value?.querySelector('h1')?.focus()
 }, { flush: 'post' })
 
 watch(scene, (_, previous) => {

@@ -12,6 +12,8 @@ const labels = {
 const request = defineModel<string>('request', { required: true })
 const result = defineModel<PlanResult>('result')
 const loading = ref(false)
+const requestField = ref<HTMLTextAreaElement>()
+const readyOrderButton = ref<HTMLButtonElement>()
 const planHeading = ref<HTMLHeadingElement>()
 const lifetime = new AbortController()
 onBeforeUnmount(() => lifetime.abort())
@@ -33,10 +35,11 @@ async function submit() {
     const reply = await requestPlan(text, lifetime.signal)
     if (lifetime.signal.aborted) return
     result.value = reply
-    if ('plan' in reply) {
-      await nextTick()
-      planHeading.value?.focus()
-    }
+    loading.value = false
+    await nextTick()
+    if ('plan' in reply) planHeading.value?.focus()
+    else if (reply.status === 400) requestField.value?.focus()
+    else readyOrderButton.value?.focus()
   } finally {
     loading.value = false
   }
@@ -48,6 +51,7 @@ async function submit() {
     <div class="strip">{{ nbsp('Заказ в студию') }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
       <h1 tabindex="-1">{{ nbsp(title) }}</h1>
+      <p role="status" aria-live="polite" aria-atomic="true" :class="{ loading }">{{ loading ? nbsp('Пётр раскладывает заказ на подзадачи…') : result && 'plan' in result ? 'План готов.' : '' }}</p>
       <template v-if="result && 'plan' in result">
         <div>
           <p class="badge">{{ nbsp(labels[result.source]) }}</p>
@@ -65,7 +69,7 @@ async function submit() {
       </template>
       <form v-else @submit.prevent="submit">
         <label for="request">Какой заказ передать Петру?</label>
-        <textarea id="request" :value="request" rows="4"
+        <textarea id="request" ref="requestField" :value="request" rows="4"
           :readonly="loading || result?.status === 429" :aria-invalid="result?.status === 400"
           :aria-describedby="result?.status === 400 ? 'counter field-error' : 'counter'"
           :placeholder="nbsp('Например: бот, который принимает заявки из Telegram и ставит задачи в YouGile')"
@@ -74,11 +78,10 @@ async function submit() {
         <p v-if="result?.status === 400" id="field-error" role="alert">{{ nbsp(result.error) }}</p>
         <template v-if="result?.status === 429">
           <p role="alert">{{ nbsp(result.error) }}</p>
-          <button type="button" class="primary" @click="emit('start', '')">Взять готовый заказ</button>
+          <button ref="readyOrderButton" type="button" class="primary" @click="emit('start', '')">Взять готовый заказ</button>
         </template>
         <template v-else>
-          <p v-if="loading" class="loading" role="status">{{ nbsp('Пётр раскладывает заказ на подзадачи…') }}</p>
-          <button class="primary" type="submit" :disabled="loading || !request.trim()">Отправить Петру</button>
+          <button class="primary" type="submit" :aria-disabled="loading || !request.trim()">Отправить Петру</button>
         </template>
       </form>
       <button class="back" @click="emit('back')">Назад</button>
@@ -99,6 +102,6 @@ small { display: block; }
 ol, ul { margin: 12px 0 0; padding-left: 1.6em; }
 li + li { margin-top: 6px; }
 .inside button.primary { background: var(--yellow); }
-.inside button:disabled { opacity: .55; box-shadow: none; cursor: default; text-decoration: none; }
+.inside button[aria-disabled="true"] { opacity: .55; box-shadow: none; cursor: default; text-decoration: none; }
 .back { justify-self: start; }
 </style>

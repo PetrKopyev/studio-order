@@ -7,8 +7,8 @@ import { nbsp } from '../utils/typography'
   <section>
     <div class="strip">{{ nbsp(panelLabel) }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
-      <h1>{{ nbsp(workflowTitle) }}</h1>
-      <ol class="about-grid">
+      <h1 tabindex="-1">{{ nbsp(workflowTitle) }}</h1>
+      <ol class="about-grid" role="list">
         <li v-for="(card, index) in workflowCards" :key="card.title" class="about-card"
           :class="{ 'about-card-wide': card.kind === 'list' }">
           <h2 class="about-heading">
@@ -17,7 +17,7 @@ import { nbsp } from '../utils/typography'
           </h2>
           <template v-if="card.kind === 'paragraph'">
             <p><template v-for="(part, i) in card.body" :key="i"><code v-if="part.code">{{ nbsp(part.text) }}</code><template v-else>{{ nbsp(part.text) }}</template></template></p>
-            <a v-if="card.link" :href="card.link.url" target="_blank" rel="noopener">{{ nbsp(card.link.label) }}</a>
+            <a v-if="card.link" :href="card.link.url" target="_blank" rel="noopener">{{ nbsp(card.link.label) }}<span class="visually-hidden"> (откроется в новой вкладке)</span></a>
           </template>
           <ul v-else-if="card.kind === 'list'" class="changes">
             <li v-for="(item, i) in card.items" :key="i">

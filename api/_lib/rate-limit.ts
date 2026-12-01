@@ -40,9 +40,9 @@ export async function checkLimit(realIp: string | string[] | undefined): Promise
     if (!isRecord(data) || !Array.isArray(data.result) || data.result.length !== 2) return 'scenario'
     const [ipCount, dailyCount]: unknown[] = data.result
     if (typeof ipCount !== 'number' || !Number.isSafeInteger(ipCount) || ipCount < 1) return 'scenario'
-    if (ipCount > hourlyLimit) return 'ip-limit'
-    if (typeof dailyCount === 'number' && Number.isSafeInteger(dailyCount)
-      && dailyCount >= 1 && dailyCount <= dailyLimit) return 'allowed'
+    if (typeof dailyCount !== 'number' || !Number.isSafeInteger(dailyCount) || dailyCount < 0) return 'scenario'
+    if (ipCount > hourlyLimit) return dailyCount === 0 ? 'ip-limit' : 'scenario'
+    if (dailyCount >= 1 && dailyCount <= dailyLimit) return 'allowed'
   } catch {
     // A failed reservation cannot authorize a model call.
   }

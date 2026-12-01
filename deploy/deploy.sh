@@ -13,11 +13,18 @@ for tool in "${cli[0]}" zip envsubst node; do
   fi
 done
 
+lock=build/deploy.lock
+if ! mkdir "$lock"; then
+  echo "Другая выкладка уже выполняется" >&2
+  exit 1
+fi
+staging=''
+trap 'rm -rf "$staging" "$lock"' EXIT
+
 npm run build
 npm run build:function
 
 staging=$(mktemp -d "$PWD/build/deploy.XXXXXX")
-trap 'rm -rf "$staging"' EXIT
 (cd build/function && zip -qr "$staging/function.zip" .)
 
 test -f dist/index.html
@@ -43,7 +50,9 @@ done
   --execution-timeout 20s \
   --service-account-id "$FUNCTION_SA_ID" \
   "${secrets[@]}" \
-  --format json >/dev/null
+  --format json | node -e "let input=''; process.stdin.on('data', chunk => input += chunk); process.stdin.on('end', () => { process.stdout.write(JSON.parse(input).id || '') })" > "$staging/version-id"
+VERSION_ID=$(<"$staging/version-id")
+: "${VERSION_ID:?В ответе отсутствует ID версии}"
 "${cli[@]}" serverless api-gateway update --name "$GATEWAY_NAME" --spec "$staging/gateway.yaml"
 
 while IFS= read -r -d '' file; do
@@ -64,5 +73,6 @@ while IFS= read -r -d '' file; do
   fi
   "${cli[@]}" storage s3 cp "$file" "s3://$BUCKET/$key" "${options[@]}"
 done < "$staging/static-files"
+"${cli[@]}" serverless function version set-tag --id "$VERSION_ID" --tag prod
 "${cli[@]}" storage s3 cp dist/index.html "s3://$BUCKET/index.html" \
   --content-type 'text/html; charset=utf-8' --cache-control 'no-cache'

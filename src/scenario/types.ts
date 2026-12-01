@@ -18,7 +18,6 @@ export interface Scene {
   stage: 'intro' | 'order' | 'custom' | 'brief' | 'plan' | 'code' | 'review' | 'deploy' | 'monitor' | 'final'
   choices: Choice[]
   next?: string
-  onEnter?: { ifFlag: string; effects: Effects }
 }
 
 export interface Choice {

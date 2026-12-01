@@ -25,8 +25,8 @@ export async function requestPlan(request: string, signal?: AbortSignal): Promis
     })
     const data: unknown = await response.json().catch(() => null)
     if (response.status === 400 || response.status === 429) {
-      const error = isRecord(data) && typeof data.error === 'string' ? data.error :
-        response.status === 400 ? 'Проверьте описание заказа.' : 'Слишком много запросов.'
+      const serverError = isRecord(data) && typeof data.error === 'string' ? data.error.trim() : ''
+      const error = serverError || (response.status === 400 ? 'Проверьте описание заказа.' : 'Слишком много запросов.')
       return { status: response.status, error }
     }
     if (response.ok && isRecord(data) && isRecord(data.plan) &&

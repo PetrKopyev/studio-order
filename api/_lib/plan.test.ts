@@ -147,6 +147,37 @@ describe('POST /api/plan', () => {
     expect(counts).toEqual(exhausted)
   })
 
+  it('возвращает сценарий при повреждённом ответе Redis вместо ложного 429', async () => {
+    mockFetch.mockResolvedValueOnce(Response.json({ result: [6, null] }))
+    const res = await submit()
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ source: 'scenario', plan: scenario })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('возвращает сценарий после таймаута Redis в 2 секунды', async () => {
+    vi.useFakeTimers()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(), ms)
+      return controller.signal
+    })
+    mockFetch.mockImplementationOnce((_url, options) => new Promise((_resolve, reject) => {
+      options!.signal!.addEventListener('abort', () => reject(options!.signal!.reason), { once: true })
+    }))
+    try {
+      const pending = submit()
+      await vi.advanceTimersByTimeAsync(1999)
+      expect(log).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await pending).toEqual({ status: 200, body: { source: 'scenario', plan: scenario } })
+      expect(mockFetch).toHaveBeenCalledTimes(1)
+    } finally {
+      timeout.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it.each(['daily', 'network', 'http', 'invalid', 'unconfigured'])('возвращает сценарий без моделей при %s', async reason => {
     switch (reason) {
       case 'daily': reserve(0, 300); break

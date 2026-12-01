@@ -26,6 +26,7 @@
 body, h1, h2, h3, p, ol, pre { margin: 0; }
 body { line-height: 1.5; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .about-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 22px 0 0; padding: 0; list-style: none; }
 .about-card { padding: 16px; border: var(--thin); background: var(--white); box-shadow: var(--small-shadow); }

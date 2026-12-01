@@ -11,7 +11,7 @@ defineProps<{ report: ReturnType<typeof buildReport> }>()
     <div class="strip">{{ nbsp(reportLabels.strip) }} <span aria-hidden="true">▰</span></div>
     <div class="inside">
       <h2>{{ nbsp(reportLabels.title) }}</h2>
-      <ol class="reasons">
+      <ol class="reasons" role="list">
         <li v-for="(reason, i) in report" :key="reason.title">
           <span class="number" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
           <div>
@@ -25,7 +25,7 @@ defineProps<{ report: ReturnType<typeof buildReport> }>()
         <h3>{{ nbsp(reportLabels.contacts) }}</h3>
         <div class="contact-links">
           <a v-for="contact in contacts" :key="contact.url" :href="contact.url" target="_blank" rel="noopener">
-            {{ nbsp(contact.label) }}
+            {{ nbsp(contact.label) }}<span class="visually-hidden"> (откроется в новой вкладке)</span>
           </a>
         </div>
       </footer>

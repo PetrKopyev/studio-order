@@ -38,6 +38,14 @@ it.each([400, 429])('сохраняет сообщение сервера при
   expect(await requestPlan('Бот')).toEqual({ status, error })
 })
 
+it.each([400, 429])('подставляет общий текст при пробельной ошибке %i', async status => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: '   ' }, { status })))
+  expect(await requestPlan('Бот')).toEqual({
+    status,
+    error: status === 400 ? 'Проверьте описание заказа.' : 'Слишком много запросов.',
+  })
+})
+
 it.each([
   vi.fn().mockRejectedValue(new TypeError('Network error')),
   vi.fn().mockResolvedValue(new Response('не JSON')),
