@@ -11,15 +11,30 @@ describe('Экраны о проекте', () => {
     expect(stackItems).toHaveLength(7)
   })
 
-  it('показывает один общий итог под списком пунктов в каждой незаполненной карточке', () => {
+  it('показывает время шести этапов и расход токенов трёх моделей', () => {
     const metrics = mount(AiWorkflowScreen).findAll('dl')
-    expect(metrics.map(card => card.findAll('dt').map(term => term.text()))).toEqual([
-      [nbsp('Разбор и план, Каркас, Сценарий, Стиль и ИИ-функция, Ревью')],
-      [nbsp('Codex, Kimi, Claude')],
+    const cards = workflowCards.filter(card => card.kind === 'metrics')
+    expect(metrics.map(card => card.findAll('dt').length)).toEqual([6, 3])
+    cards.forEach((card, index) => {
+      expect(metrics[index].findAll('dt').map(term => term.text())).toEqual(
+        card.items.map(item => nbsp(item.label)),
+      )
+      expect(metrics[index].findAll('dd').map(value => value.text())).toEqual(
+        card.items.map(item => nbsp(item.value ?? '')),
+      )
+    })
+  })
+
+  it('выводит подпись мелким текстом под расходом токенов', () => {
+    const caption = mount(AiWorkflowScreen).get('dl + small')
+    expect(caption.element.parentElement?.querySelector('h2')?.textContent).toContain('Токены')
+    expect(caption.text()).toBe(nbsp('Без кеша Claude потратил больше всех: он ведёт весь разговор, а Codex и Kimi получают только задание.'))
+  })
+
+  it('объединяет пункты без значений в одну строку для заглушки', () => {
+    expect(metricRows([{ label: 'Каркас' }, { label: 'Сценарий' }])).toEqual([
+      { label: 'Каркас, Сценарий' },
     ])
-    for (const card of metrics) {
-      expect(card.findAll('dd').map(value => value.text())).toEqual([nbsp('Итог — после финального ревью')])
-    }
   })
 
   it('сохраняет отдельные строки, когда заполнен хотя бы один пункт', () => {

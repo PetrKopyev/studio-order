@@ -30,6 +30,7 @@ import { nbsp } from '../utils/typography'
               <dd>{{ nbsp(item.value ?? pendingMetric) }}</dd>
             </div>
           </dl>
+          <small v-if="card.kind === 'metrics' && card.caption">{{ nbsp(card.caption) }}</small>
         </li>
       </ol>
     </div>

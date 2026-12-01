@@ -9,7 +9,7 @@ type Metric = { label: string; value?: string }
 type WorkflowCard = { title: string } & (
   | { kind: 'paragraph'; body: Fragment[]; link?: Link }
   | { kind: 'list'; items: Fragment[][] }
-  | { kind: 'metrics'; items: Metric[] }
+  | { kind: 'metrics'; items: Metric[]; caption?: string }
 )
 
 export function metricRows(items: Metric[]): Metric[] {
@@ -63,12 +63,24 @@ export const workflowCards: WorkflowCard[] = [
   {
     title: 'Время по этапам',
     kind: 'metrics',
-    items: metricRows(['Разбор и план', 'Каркас', 'Сценарий', 'Стиль и ИИ-функция', 'Ревью'].map(label => ({ label }))),
+    items: metricRows([
+      { label: 'Разбор и план', value: '30.11, ≈3 ч 45 мин (вместе с ожиданием ответов Петра)' },
+      { label: 'Каркас', value: '≈40 мин' },
+      { label: 'Сценарий', value: '≈40 мин' },
+      { label: 'Стиль и ИИ-функция', value: '≈1 ч, два захода' },
+      { label: 'Переезд в Яндекс Облако', value: '01.12, ≈1 ч 40 мин' },
+      { label: 'Ревью и исправления', value: '≈40 мин' },
+    ]),
   },
   {
     title: 'Токены',
     kind: 'metrics',
-    items: metricRows(['Codex', 'Kimi', 'Claude'].map(label => ({ label }))),
+    items: metricRows([
+      { label: 'Codex', value: '≈477 тыс. (19 запусков)' },
+      { label: 'Kimi', value: '≈303 тыс.: 267 тыс. на входе + 36 тыс. на выходе, ещё 1,9 млн из кеша (84 вызова модели)' },
+      { label: 'Claude', value: '≈808 тыс.: 657 тыс. на входе + 152 тыс. на выходе, ещё 39,6 млн из кеша (каждый ход перечитывает весь разговор)' },
+    ]),
+    caption: 'Без кеша Claude потратил больше всех: он ведёт весь разговор, а Codex и Kimi получают только задание.',
   },
 ]
 
