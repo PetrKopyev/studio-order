@@ -38,7 +38,7 @@ export const order: Scenario = {
       body: [],
       choices: [
         { id: "back", label: "Назад", next: "order" },
-        { id: "start", label: "Запустить конвейер", next: "brief", effects: { flags: [ "custom" ] } },
+        { id: "start", label: "Пройти конвейер на примере заказа с CRM", next: "brief" },
       ],
     },
     brief: {
@@ -46,7 +46,6 @@ export const order: Scenario = {
       stage: "brief",
       title: "Бриф",
       body: [
-        { kind: "aside", text: "Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.", ifFlag: "custom" },
         { text: "Ты передаёшь заказ Петру. Он отвечает:" },
         { kind: "speaker", text: "„Беру. Можно я сначала задам клиенту три вопроса?“" },
       ],

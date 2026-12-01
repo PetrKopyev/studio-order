@@ -65,7 +65,8 @@ async function submit() {
           <h2>Риски</h2>
           <ul><li v-for="(risk, i) in result.plan.risks" :key="i">{{ nbsp(risk) }}</li></ul>
         </div>
-        <button class="primary" @click="emit('start', request.trim())">Запустить конвейер</button>
+        <aside>{{ nbsp('Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.') }}</aside>
+        <button class="primary" @click="emit('start', request.trim())">Пройти конвейер на примере заказа с CRM</button>
       </template>
       <form v-else @submit.prevent="submit">
         <label for="request">Какой заказ передать Петру?</label>

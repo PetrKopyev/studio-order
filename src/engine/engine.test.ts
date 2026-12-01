@@ -87,15 +87,14 @@ describe('сценарий заказа', () => {
     expect(text).not.toContain(absent)
   })
 
-  it('поясняет общий сценарий только для своего заказа', () => {
+  it('не повторяет пояснение общего сценария на брифе', () => {
     const opened = choose(order, initState(order), 'open')
+    expect(order.scenes.custom!.choices.find(choice => choice.id === 'start')?.label).toBe('Пройти конвейер на примере заказа с CRM')
     const custom = choose(order, choose(order, opened, 'custom'), 'start')
-    expect(custom.flags).toContain('custom')
-    expect(resolveText(order.scenes.brief!.body, custom)[0]).toMatchObject({
-      kind: 'aside',
+    expect(custom.flags).not.toContain('custom')
+    expect(resolveText(order.scenes.brief!.body, custom)).not.toContainEqual(expect.objectContaining({
       text: 'Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.',
-    })
-    expect(resolveText(order.scenes.brief!.body, play())[0]).not.toMatchObject({ kind: 'aside' })
+    }))
   })
 
   it('возвращает из своего заказа к сообщению клиента', () => {

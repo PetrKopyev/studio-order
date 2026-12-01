@@ -40,6 +40,8 @@ describe('основной путь своего заказа', () => {
 
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('Собрать прототип')
+    expect(wrapper.get('aside').text().replace(/\u00a0/g, ' ')).toBe('Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.')
+    expect(button('Пройти конвейер на примере заказа с CRM')).toBeDefined()
     expect(document.activeElement?.textContent).toBe('Шаги')
 
     await button('Стек').trigger('click')
@@ -49,8 +51,9 @@ describe('основной путь своего заказа', () => {
     expect(wrapper.text()).toContain('Собрать прототип')
     expect(wrapper.text()).not.toContain('Бот для приёма заявок')
 
-    await button('Запустить конвейер').trigger('click')
+    await button('Пройти конвейер на примере заказа с CRM').trigger('click')
     expect(wrapper.get('[data-scene="brief"]').text()).toContain('Бот для приёма заявок')
+    expect(wrapper.get('[data-scene="brief"]').text()).not.toContain('Дальше — общий сценарий на примере заказа с CRM: так видно все развилки конвейера.')
   })
 
   it('при 429 показывает сообщение и переводит фокус на готовый заказ', async () => {
