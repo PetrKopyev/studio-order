@@ -52,10 +52,10 @@ describe('Экраны о проекте', () => {
     )
   })
 
-  it('показывает время шести этапов и расход токенов трёх моделей', () => {
+  it('показывает время восьми этапов и расход токенов трёх моделей', () => {
     const metrics = mount(AiWorkflowScreen).findAll('dl')
     const cards = workflowCards.filter(card => card.kind === 'metrics')
-    expect(metrics.map(card => card.findAll('dt').length)).toEqual([6, 3])
+    expect(metrics.map(card => card.findAll('dt').length)).toEqual([8, 3])
     cards.forEach((card, index) => {
       expect(metrics[index].findAll('dt').map(term => term.text())).toEqual(
         card.items.map(item => nbsp(item.label)),
@@ -69,7 +69,7 @@ describe('Экраны о проекте', () => {
   it('выводит подпись мелким текстом под расходом токенов', () => {
     const caption = mount(AiWorkflowScreen).get('dl + small')
     expect(caption.element.parentElement?.querySelector('h2')?.textContent).toContain('Токены')
-    expect(caption.text()).toBe(nbsp('Без кеша Claude потратил больше всех: он ведёт весь разговор, а Codex и Kimi получают только задание.'))
+    expect(caption.text()).toBe(nbsp('Больше всех потратил Codex — на финальной проверке работали 13 его ревьюеров. У Claude огромный кеш: он ведёт весь разговор, а Codex и Kimi получают только задание.'))
   })
 
   it('объединяет пункты без значений в одну строку для заглушки', () => {
