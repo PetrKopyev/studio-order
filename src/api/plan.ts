@@ -1,7 +1,7 @@
 import { isRecord, scenario, type Plan } from '../../api/_lib/model'
 
 export type PlanResult =
-  | { source: 'gigachat' | 'yandexgpt' | 'scenario'; plan: Plan }
+  | { source: 'yandexgpt' | 'scenario'; plan: Plan }
   | { status: 400 | 429; error: string }
 
 function isTextList(value: unknown): value is string[] {
@@ -30,7 +30,7 @@ export async function requestPlan(request: string, signal?: AbortSignal): Promis
       return { status: response.status, error }
     }
     if (response.ok && isRecord(data) && isRecord(data.plan) &&
-      (data.source === 'gigachat' || data.source === 'yandexgpt' || data.source === 'scenario') &&
+      (data.source === 'yandexgpt' || data.source === 'scenario') &&
       isTextList(data.plan.steps) && isTextList(data.plan.risks)) {
       return { source: data.source, plan: { steps: data.plan.steps, risks: data.plan.risks } }
     }

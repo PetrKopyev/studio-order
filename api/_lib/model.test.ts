@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import handler from '../plan.js'
-import { gigachat } from './gigachat.js'
+import { handlePlan } from './handle-plan.js'
 import { yandexgpt } from './yandexgpt.js'
-import { parsePlan } from './model.js'
+import { parsePlan, scenario } from './model.js'
 
 const plan = { steps: ['Бриф', 'Разработка', 'Выкладка'], risks: ['Сбои', 'Дубли'] }
 const json = JSON.stringify(plan)
@@ -64,23 +63,19 @@ describe('разбор плана модели', () => {
   )
 })
 
-vi.mock('./gigachat.js', () => ({ gigachat: vi.fn() }))
 vi.mock('./yandexgpt.js', () => ({ yandexgpt: vi.fn() }))
 vi.mock('./rate-limit.js', () => ({ checkLimit: () => 'allowed' }))
 vi.mock('./validate.js', () => ({ validate: (request: unknown) => ({ ok: true, request }) }))
 
-it('логирует только метрики и причину ошибки перед переходом к YandexGPT', async () => {
-  vi.mocked(gigachat).mockResolvedValue({ content: 'Текст ответа', tokens: 322 })
-  vi.mocked(yandexgpt).mockResolvedValue({ content: json })
+it('логирует только метрики и причину ошибки при переходе к сценарию', async () => {
+  vi.mocked(yandexgpt).mockResolvedValue({ content: 'Текст ответа', tokens: 322 })
   const log = vi.spyOn(console, 'info').mockImplementation(() => {})
-  const res = { status: vi.fn().mockReturnThis(), json: vi.fn(), setHeader: vi.fn() }
   try {
-    await handler({ method: 'POST', headers: {}, body: 'Текст заказа' }, res)
+    const res = await handlePlan('POST', { request: 'Текст заказа' }, undefined)
     expect(log.mock.calls).toEqual([
-      [{ provider: 'gigachat', status: 'invalid_response', ms: expect.any(Number), tokens: 322, reason: 'not_json' }],
-      [{ provider: 'yandexgpt', status: 200, ms: expect.any(Number), tokens: null }],
+      [{ provider: 'yandexgpt', status: 'invalid_response', ms: expect.any(Number), tokens: 322, reason: 'not_json' }],
     ])
-    expect(res.json).toHaveBeenCalledWith({ source: 'yandexgpt', plan })
+    expect(res).toEqual({ status: 200, body: { source: 'scenario', plan: scenario } })
   } finally {
     log.mockRestore()
   }

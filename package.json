@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.api.json && vue-tsc -b && vite build",
     "test": "vitest run",
     "preview": "vite preview",
-    "build:function": "rm -rf build/function && tsc --ignoreConfig --module NodeNext --target ES2023 --types node --strict --skipLibCheck --noEmitOnError --rootDir api --outDir build/function api/index.ts api/plan.ts && echo '{\"type\":\"module\"}' > build/function/package.json"
+    "build:function": "rm -rf build/function && tsc --ignoreConfig --module NodeNext --target ES2023 --types node --strict --skipLibCheck --noEmitOnError --rootDir api --outDir build/function api/index.ts && echo '{\"type\":\"module\"}' > build/function/package.json"
   },
   "dependencies": {
     "vue": "^3.5.46"
@@ -16,7 +16,6 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "@vercel/node": "^34.0.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",

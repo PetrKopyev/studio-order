@@ -6,7 +6,6 @@ import { requestPlan, type PlanResult } from '../api/plan'
 defineProps<{ title: string }>()
 const emit = defineEmits<{ start: [request: string]; back: [] }>()
 const labels = {
-  gigachat: 'ответил ГигаЧат',
   yandexgpt: 'ответил YandexGPT',
   scenario: 'готовый сценарий (модели недоступны)',
 }
@@ -37,7 +36,7 @@ async function submit() {
       <template v-if="result && 'plan' in result">
         <div>
           <p class="badge">{{ nbsp(labels[result.source]) }}</p>
-          <small>Цепочка: ГигаЧат → YandexGPT → готовый сценарий</small>
+          <small>Цепочка: YandexGPT → готовый сценарий</small>
         </div>
         <div>
           <h2>Шаги</h2>

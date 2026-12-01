@@ -35,7 +35,7 @@ trap 'rm -rf "$staging"' EXIT
 (cd build/function && zip -qr "$staging/function.zip" .)
 
 secrets=()
-for key in GIGACHAT_AUTH_KEY YANDEX_API_KEY YANDEX_FOLDER_ID KV_REST_API_URL KV_REST_API_TOKEN; do
+for key in YANDEX_API_KEY YANDEX_FOLDER_ID KV_REST_API_URL KV_REST_API_TOKEN; do
   secrets+=(--secret "environment-variable=$key,id=$LOCKBOX_SECRET_ID,key=$key")
 done
 
@@ -48,7 +48,6 @@ FUNCTION_ID=$("${cli[@]}" serverless function version create \
   --execution-timeout 25s \
   --service-account-id "$SA_ID" \
   "${secrets[@]}" \
-  --environment GIGACHAT_SCOPE=GIGACHAT_API_PERS \
   --format json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).function_id || ''")
 : "${FUNCTION_ID:?В ответе создания версии отсутствует function_id}"
 export BUCKET SA_ID FUNCTION_ID

@@ -1,10 +1,7 @@
-import { gigachat } from './gigachat.js'
 import { yandexgpt } from './yandexgpt.js'
 import { HttpError, PlanParseError, parsePlan, PROVIDER_TIMEOUT_MS, scenario } from './model.js'
 import { checkLimit } from './rate-limit.js'
 import { validate } from './validate.js'
-
-const providers = { gigachat, yandexgpt }
 
 export async function handlePlan(
   method: string,
@@ -23,29 +20,27 @@ export async function handlePlan(
   }
 
   if (admission === 'allowed') {
-    for (const [provider, generate] of Object.entries(providers)) {
-      const start = Date.now()
-      const signal = AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
-      let status: string | number = 'error'
-      let tokens: number | null = null
-      let reason: PlanParseError['reason'] | undefined
-      let plan
-      try {
-        const reply = await generate(result.request, signal)
-        tokens = reply.tokens ?? null
-        plan = parsePlan(reply.content)
-        status = 200
-      } catch (error) {
-        if (signal.aborted) status = 'timeout'
-        else if (error instanceof PlanParseError) {
-          status = 'invalid_response'
-          reason = error.reason
-        } else if (error instanceof HttpError) status = error.status
-      } finally {
-        console.info({ provider, status, ms: Date.now() - start, tokens, ...(reason && { reason }) })
-      }
-      if (plan) return { status: 200, body: { source: provider, plan } }
+    const start = Date.now()
+    const signal = AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
+    let status: string | number = 'error'
+    let tokens: number | null = null
+    let reason: PlanParseError['reason'] | undefined
+    let plan
+    try {
+      const reply = await yandexgpt(result.request, signal)
+      tokens = reply.tokens ?? null
+      plan = parsePlan(reply.content)
+      status = 200
+    } catch (error) {
+      if (signal.aborted) status = 'timeout'
+      else if (error instanceof PlanParseError) {
+        status = 'invalid_response'
+        reason = error.reason
+      } else if (error instanceof HttpError) status = error.status
+    } finally {
+      console.info({ provider: 'yandexgpt', status, ms: Date.now() - start, tokens, ...(reason && { reason }) })
     }
+    if (plan) return { status: 200, body: { source: 'yandexgpt', plan } }
   }
   return { status: 200, body: { source: 'scenario', plan: scenario } }
 }

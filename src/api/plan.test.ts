@@ -7,7 +7,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it.each(['gigachat', 'yandexgpt', 'scenario'])('читает план от %s', async source => {
+it.each(['yandexgpt', 'scenario'])('читает план от %s', async source => {
   const plan = { steps: ['<script>'], risks: ['Сбой'] }
   const fetch = vi.fn().mockResolvedValue(Response.json({ source, plan }))
   vi.stubGlobal('fetch', fetch)
@@ -27,7 +27,7 @@ it.each([400, 429])('сохраняет сообщение сервера при
 it.each([
   vi.fn().mockRejectedValue(new TypeError('Network error')),
   vi.fn().mockResolvedValue(new Response('не JSON')),
-  vi.fn().mockResolvedValue(Response.json({ source: 'gigachat', plan: { steps: [1], risks: [] } })),
+  vi.fn().mockResolvedValue(Response.json({ source: 'yandexgpt', plan: { steps: [1], risks: [] } })),
 ])('возвращает готовый план при недоступном ответе', async fetch => {
   vi.stubGlobal('fetch', fetch)
   expect(await requestPlan('Бот')).toEqual({ source: 'scenario', plan: scenario })

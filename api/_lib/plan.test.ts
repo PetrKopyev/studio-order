@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handlePlan } from './handle-plan.js'
-import { gigachat } from './gigachat.js'
-import { HttpError, scenario, SYSTEM_PROMPT } from './model.js'
-
-vi.mock('./gigachat.js', () => ({ gigachat: vi.fn() }))
+import { scenario, SYSTEM_PROMPT } from './model.js'
 
 const redis = 'https://redis.invalid'
 const yandex = 'https://llm.api.cloud.yandex.net/foundationModels/v1/completion'
@@ -40,23 +37,10 @@ describe('POST /api/plan', () => {
     const res = await handlePlan('POST', {}, undefined)
     expect(res.status).toBe(400)
     expect(mockFetch).not.toHaveBeenCalled()
-    expect(gigachat).not.toHaveBeenCalled()
   })
 
-  it('возвращает ГигаЧат на границе обеих квот', async () => {
+  it('возвращает YandexGPT на границе обеих квот', async () => {
     reserve(5, 300)
-    vi.mocked(gigachat).mockResolvedValue({ content: JSON.stringify(plan), tokens: 120 })
-    const res = await submit()
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ source: 'gigachat', plan })
-    expect(mockFetch).toHaveBeenCalledTimes(1)
-    expect(log).toHaveBeenCalledWith({ provider: 'gigachat', status: 200, ms: expect.any(Number), tokens: 120 })
-  })
-
-  it.each(['http', 'invalid-json', 'invalid-schema'])('переключается на Яндекс после %s', async failure => {
-    reserve()
-    if (failure === 'http') vi.mocked(gigachat).mockRejectedValue(new HttpError(503))
-    else vi.mocked(gigachat).mockResolvedValue({ content: failure === 'invalid-json' ? '{' : '{}' })
     mockFetch.mockResolvedValueOnce(Response.json({
       result: { alternatives: [{ message: { text: JSON.stringify(plan) } }], usage: { totalTokens: '89' } },
     }))
@@ -74,7 +58,7 @@ describe('POST /api/plan', () => {
     expect(log).toHaveBeenLastCalledWith({ provider: 'yandexgpt', status: 200, ms: expect.any(Number), tokens: 89 })
   })
 
-  it('даёт каждой модели отдельные 8 секунд и возвращает сценарий после двух таймаутов', async () => {
+  it('возвращает сценарий после таймаута YandexGPT в 8 секунд', async () => {
     vi.useFakeTimers()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
       const controller = new AbortController()
@@ -88,21 +72,16 @@ describe('POST /api/plan', () => {
     }
     try {
       reserve()
-      vi.mocked(gigachat).mockImplementation((_order, signal) => waitForAbort(signal))
       mockFetch.mockImplementationOnce((_url, options) => waitForAbort(options!.signal!))
       const pending = submit()
       await vi.advanceTimersByTimeAsync(7999)
-      expect(mockFetch).toHaveBeenCalledTimes(1)
-      await vi.advanceTimersByTimeAsync(1)
       expect(mockFetch.mock.calls[1]?.[0]).toBe(yandex)
-      await vi.advanceTimersByTimeAsync(7999)
-      expect(log).toHaveBeenCalledTimes(1)
+      expect(log).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(1)
-      expect(log).toHaveBeenCalledTimes(2)
       const res = await pending
-      for (const provider of ['gigachat', 'yandexgpt']) {
-        expect(log).toHaveBeenCalledWith({ provider, status: 'timeout', ms: 8000, tokens: null })
-      }
+      expect(log.mock.calls).toEqual([
+        [{ provider: 'yandexgpt', status: 'timeout', ms: 8000, tokens: null }],
+      ])
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ source: 'scenario', plan: scenario })
     } finally {
@@ -111,40 +90,40 @@ describe('POST /api/plan', () => {
     }
   })
 
-  it('возвращает сценарий при невалидном плане в успешном HTTP-ответе Яндекса', async () => {
+  it.each([['{', 'not_json'], ['[]', 'not_object'], ['{}', 'steps_count']])('возвращает сценарий при невалидном плане %s', async (text, reason) => {
     reserve()
-    vi.mocked(gigachat).mockRejectedValue(new Error('offline'))
-    mockFetch.mockResolvedValueOnce(Response.json({ result: { alternatives: [{ message: { text: '[]' } }] } }))
+    mockFetch.mockResolvedValueOnce(Response.json({ result: { alternatives: [{ message: { text } }] } }))
     const res = await submit()
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ source: 'scenario', plan: scenario })
+    expect(log).toHaveBeenCalledWith({ provider: 'yandexgpt', status: 'invalid_response', ms: expect.any(Number), tokens: null, reason })
   })
 
-  it('возвращает сценарий при ошибках обеих моделей', async () => {
+  it('возвращает сценарий при HTTP-ошибке YandexGPT', async () => {
     reserve()
-    vi.mocked(gigachat).mockRejectedValue(new Error('private detail'))
     mockFetch.mockResolvedValueOnce(new Response('private detail', { status: 502 }))
     const res = await submit()
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ source: 'scenario', plan: scenario })
+    expect(log).toHaveBeenCalledWith({ provider: 'yandexgpt', status: 502, ms: expect.any(Number), tokens: null })
     expect(JSON.stringify(log.mock.calls)).not.toContain('private detail')
   })
 
   it.each(['192.0.2.1', undefined])('ограничивает шестой запрос для IP %s', async clientIp => {
     const counts = new Map<string, number>()
-    mockFetch.mockImplementation(async (_url, options) => {
+    mockFetch.mockImplementation(async (url, options) => {
+      if (url === yandex) return Response.json({ result: { alternatives: [{ message: { text: JSON.stringify(plan) } }] } })
       const key: string = JSON.parse(String(options?.body))[3]
       const count = (counts.get(key) ?? 0) + 1
       counts.set(key, count)
       return Response.json({ result: [count, count] })
     })
-    vi.mocked(gigachat).mockResolvedValue({ content: JSON.stringify(plan) })
 
     for (let i = 1; i <= 6; i++) {
       const res = await handlePlan('POST', { request: order }, clientIp)
       expect(res.status).toBe(i <= 5 ? 200 : 429)
     }
-    expect(gigachat).toHaveBeenCalledTimes(5)
+    expect(mockFetch.mock.calls.filter(([url]) => url === yandex)).toHaveLength(5)
 
     const other = await handlePlan('POST', { request: order }, '192.0.2.2')
     expect(other.status).toBe(200)
@@ -161,7 +140,6 @@ describe('POST /api/plan', () => {
     const res = await submit()
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ source: 'scenario', plan: scenario })
-    expect(gigachat).not.toHaveBeenCalled()
     expect(mockFetch).toHaveBeenCalledTimes(reason === 'unconfigured' ? 0 : 1)
   })
 })
