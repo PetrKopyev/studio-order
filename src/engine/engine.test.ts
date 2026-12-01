@@ -13,6 +13,13 @@ function play(...choices: string[]) {
 }
 
 describe('сценарий заказа', () => {
+  it('начинает сцену intro с утверждённого вступления', () => {
+    expect(order.scenes.intro!.body[0]).toMatchObject({
+      kind: 'lead',
+      text: 'Пётр Копьев — AI-first разработчик. Это интерактивная история на 2 минуты: 6 решений, 3 финала. Проведи заказ клиента через мой конвейер — а в конце увидишь, почему со мной стоит работать.',
+    })
+  })
+
   it.each([
     { route: ['skip', 'single', 'leave', 'skip', 'now'], ending: 'fire', quality: 0 },
     { route: ['ask', 'split', 'server', 'review', 'rollback'], ending: 'contract', quality: 5 },

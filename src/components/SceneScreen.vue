@@ -32,6 +32,7 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
             <p class="bubble">{{ nbsp(block.text) }}</p>
           </div>
           <aside v-else-if="block.kind === 'aside'">{{ nbsp(block.text) }}</aside>
+          <p v-else-if="block.kind === 'lead'" class="lead">{{ nbsp(block.text) }}</p>
           <p v-else>{{ nbsp(block.text) }}</p>
         </template>
       </div>
@@ -58,7 +59,8 @@ const step = computed(() => stages.findIndex(([stage]) => stage === props.scene.
 }
 [data-scene="night"] { --accent: var(--night); }
 [data-scene="night"] .strip { color: var(--white); }
-[data-scene="intro"] .script { font-size: clamp(24px, 3vw, 38px); font-weight: 800; line-height: 1.22; letter-spacing: -.035em; }
+[data-scene="intro"] .script > p:not(.lead) { font-size: clamp(24px, 3vw, 38px); font-weight: 800; line-height: 1.22; letter-spacing: -.035em; }
+.lead { color: var(--note); padding-bottom: 12px; border-bottom: var(--thin); }
 .order-label { width: fit-content; padding: 4px 9px; border: var(--thin); background: var(--yellow); font-size: 13px; font-weight: 750; }
 .pipeline { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; padding: 0; margin-top: 24px; }
 .pipeline li { border: var(--thin); background: var(--white); padding: 4px 9px; font-size: 13px; font-weight: 800; }

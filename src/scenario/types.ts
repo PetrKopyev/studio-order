@@ -1,6 +1,6 @@
 export interface TextBlock {
   text: string
-  kind?: 'code' | 'ai' | 'client' | 'speaker' | 'aside'
+  kind?: 'code' | 'ai' | 'client' | 'speaker' | 'aside' | 'lead'
   ifFlag?: string
   ifNotFlag?: string
 }
